@@ -1,0 +1,147 @@
+// Tạo âm động cơ và tiếng lốp từ vận tốc, số đang gài và trạng thái phanh.
+const soundButton = by("sound");
+let sound = null,
+  muted = deck;
+function buildSound() {
+  const ctx = new AudioContext(),
+    bus = ctx.createGain(),
+    master = ctx.createGain(),
+    meter = ctx.createAnalyser();
+  const compressor = ctx.createDynamicsCompressor();
+  bus
+    .connect(compressor)
+    .connect(master)
+    .connect(meter)
+    .connect(ctx.destination);
+  master.gain.value = 0;
+  const delay = ctx.createDelay(),
+    echo = ctx.createGain();
+  delay.delayTime.value = 0.147;
+  echo.gain.value = 0;
+  bus.connect(delay).connect(echo).connect(bus);
+  const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const data = noiseBuffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  function gain() {
+    const g = ctx.createGain();
+    g.gain.value = 0;
+    g.connect(bus);
+    return g;
+  }
+  function noise(freq, q) {
+    const src = ctx.createBufferSource(),
+      filter = ctx.createBiquadFilter(),
+      g = gain();
+    src.buffer = noiseBuffer;
+    src.loop = true;
+    filter.type = "bandpass";
+    filter.frequency.value = freq;
+    filter.Q.value = q;
+    src.connect(filter).connect(g);
+    src.start();
+    return g.gain;
+  }
+  const banks = [];
+  for (const detune of [-4, 4]) {
+    const osc = ctx.createOscillator(),
+      g = gain(),
+      filter = ctx.createBiquadFilter();
+    const wave = ctx.createPeriodicWave(
+      new Float32Array(17),
+      new Float32Array([
+        0, 0.34, 1, 0.25, 0.68, 0.22, 0.43, 0.09, 0.16, 0.035, 0.09, 0.07, 0.05,
+        0.03, 0.02, 0.02, 0.01,
+      ]),
+    );
+    osc.setPeriodicWave(wave);
+    osc.detune.value = detune;
+    osc.frequency.value = 90;
+    filter.Q.value = 0.24;
+    osc.connect(filter).connect(g);
+    osc.start();
+    banks.push({ osc, g, filter });
+  }
+  const intake = noise(920, 2.7),
+    traction = noise(2600, 4);
+  const wind = noise(500, 0.7),
+    brake = noise(1750, 7),
+    rumble = noise(102, 0.84),
+    rush = noise(3300, 1.3);
+  function burst(level, freq, duration, offset = 0) {
+    const at = ctx.currentTime + offset,
+      source = ctx.createBufferSource(),
+      filter = ctx.createBiquadFilter(),
+      volume = gain();
+    source.buffer = noiseBuffer;
+    filter.frequency.value = freq;
+    volume.gain.setValueAtTime(level, at);
+    volume.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+    source.connect(filter).connect(volume);
+    source.start(at);
+    source.stop(at + duration);
+    source.onended = () => volume.disconnect();
+  }
+  let gear = 0,
+    loaded = false,
+    damage = 0,
+    over = 0,
+    shiftUntil = 0;
+  const ratios = [17, 26, 36, 46, 56, 67, 81];
+  function target(param, value, lag = 0.055) {
+    param.setTargetAtTime(value, ctx.currentTime, lag);
+  }
+  function tick() {
+    const playing = deck || mode === "race";
+    target(master.gain, playing && !muted ? (deck ? 0.22 : 0.44) : 0, 0.025);
+    if (!playing || muted) return;
+    const speed = deck ? [9, 6, 12, 23, 19, 62, 17, 12][page] : velocity;
+    const slowing = !deck && (keys.has("ArrowDown") || gesture === "Phanh");
+    const gas = deck
+      ? page === 5
+      : !slowing && (boost || keys.has("ArrowUp") || gesture === "Tăng ga");
+    const old = gear;
+    while (gear < 6 && speed >= ratios[gear]) gear++;
+    while (gear > 0 && speed < ratios[gear - 1] * 0.81) gear--;
+    if (old !== gear) {
+      shiftUntil = ctx.currentTime + 0.11;
+      burst(0.68, 290, 0.14);
+    }
+    if (loaded && !gas) {
+      burst(0.64, 540, 0.11);
+      burst(0.35, 390, 0.09, 0.128);
+      burst(0.2, 700, 0.05, 0.245);
+    }
+    loaded = gas;
+    if (hits > damage) burst(1.6, 820, 0.38);
+    if (passed > over) burst(0.32, 1700, 0.32);
+    damage = hits;
+    over = passed;
+    const shifting = ctx.currentTime < shiftUntil;
+    const rpm = Math.min(8550, Math.max(1050, (8500 * speed) / ratios[gear]));
+    for (const { osc, g, filter } of banks) {
+      target(osc.frequency, rpm / 40, 0.034);
+      target(g.gain, shifting ? 0.034 : gas ? 0.25 : slowing ? 0.055 : 0.108);
+      target(filter.frequency, gas ? 3200 : slowing ? 580 : 1150);
+    }
+    target(intake, gas ? 0.22 : 0.014);
+    target(traction, Math.abs(steering) * speed * 0.0023);
+    target(wind, 0.0024 * speed);
+    target(rumble, gas ? 0.44 : 0.24);
+    target(brake, slowing && speed > 13 ? 0.24 : 0);
+    target(rush, (!deck && boost) || (deck && page === 5) ? 0.14 : 0);
+    target(echo.gain, zone(dist) === 3 ? 0.39 : 0.025);
+  }
+  return { ctx, meter, tick };
+}
+function audioOn() {
+  if (muted || !window.AudioContext) return;
+  sound ??= buildSound();
+  if (sound.ctx.state === "suspended") sound.ctx.resume();
+}
+soundButton.onclick = () => {
+  muted = !muted;
+  audioOn();
+  soundButton.textContent = muted ? "Bật tiếng" : "Tắt tiếng";
+  sound?.tick();
+};
+soundButton.textContent = muted ? "Bật tiếng" : "Tắt tiếng";
