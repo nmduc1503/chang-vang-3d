@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 DIST = ROOT / "dist"
 # Các phần dùng chung một phạm vi JavaScript. Khởi tạo cảnh trước vòng lặp.
-ORDER = "scene traffic road webcam controls race world audio lighting gestures main".split()
+ORDER = "scene traffic road webcam controls race world audio lighting gestures garage fleet motion presentation driver finish wardrobe director main".split()
 
 
 def read(path):
@@ -24,8 +24,10 @@ def build():
     for mode in ("game", "slides"):
         page = template.replace('<html lang="vi">', f'<html lang="vi" data-mode="{mode}">')
         if mode == "slides":
+            page = page.replace("</style>",read(SRC / "stage.css")+"</style>")
             # Slide chỉ mô phỏng bàn tay. Bỏ bộ nhận diện webcam để giảm kích thước.
-            page = re.sub(r'<script [^>]*id="(?:loaderData|wasmData|modelData)"[^>]*>.*?</script>', "", page, flags=re.S)
+            page = re.sub(r'<script [^>]*id="(?:workerData|loaderData|wasmData|modelData|bolideData)"[^>]*>.*?</script>', "", page, flags=re.S)
+            page = page.replace("@@pit.png@@", "")
         for name in set(re.findall(r"@@([\w.-]+)@@", page)):
             data = (ROOT / "assets" / name).read_bytes()
             page = page.replace(f"@@{name}@@", base64.b64encode(data).decode("ascii"))

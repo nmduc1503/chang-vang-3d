@@ -27,6 +27,14 @@ function rigWheels(model) {
 }
 const spin = new THREE.Quaternion();
 function roll(distance, turn) {
+  for (const { o, initial } of cars[selected].axles || [])
+    o.quaternion
+      .copy(initial)
+      .premultiply(
+        spin.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -distance / 0.354),
+      );
+  for (const hub of movingHubs)
+    hub.rotation.x = (-(deck ? clock : time) * 9) / 0.355;
   for (const rim of trafficRims)
     rim.rotation.x = -(deck ? clock * 9 : time * 9) / 0.426;
   for (const wheel of wheels) {
@@ -40,41 +48,97 @@ function roll(distance, turn) {
       .premultiply(spin.setFromAxisAngle(axis, -distance / radius));
   }
 }
-const cloudTexture = new THREE.TextureLoader().load(
-  "data:image/jpeg;base64,@@clouds.jpg@@",
+// Bốn dải ảnh dùng chung một texture. Chỉ thay đổi góc nhìn theo hướng của đường.
+const horizonMap = new THREE.TextureLoader().load(
+  "data:image/png;base64,@@horizons.png@@",
 );
-cloudTexture.colorSpace = THREE.SRGBColorSpace;
+horizonMap.colorSpace = THREE.SRGBColorSpace;
+horizonMap.generateMipmaps = false;
+horizonMap.minFilter = THREE.LinearFilter;
 const skyline = new THREE.Mesh(
   new THREE.SphereGeometry(270, 48, 32),
-  new THREE.MeshBasicMaterial({
-    map: cloudTexture,
+  new THREE.ShaderMaterial({
     side: THREE.BackSide,
-    fog: false,
+    uniforms: {
+      atlas: { value: horizonMap },
+      row: { value: 0 },
+      sun: { value: 1 },
+      elapsed: { value: 0 },
+    },
+    vertexShader: `
+      varying vec3 ray;
+      void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+    `,
+    fragmentShader: `
+      varying vec3 ray;
+      uniform sampler2D atlas;
+      uniform float row,sun,elapsed;
+      vec3 strip(float band,vec2 p){
+        return texture2D(atlas,vec2(p.x,1.-(band+clamp(p.y,.014,.985))*.25)).rgb;
+      }
+      void main(){
+        vec3 d=normalize(ray);
+        float x=abs(fract(atan(d.x,-d.z)/6.2831853+.25)*2.-1.);
+        float y=(row==1.?.63:.878)-asin(d.y)*1.28;
+        float cloudMask=1.-smoothstep(.14,.48,y);
+        float drift=.045*sin(elapsed*.11)*cloudMask;
+        vec3 day=strip(row,vec2(clamp(x+drift,.003,.997),y));
+        vec3 night=row==2.?strip(3.,vec2(clamp(x+drift,.003,.997),y-.08)):day*vec3(.043,.083,.2);
+        vec3 sky=mix(night,day,sun);
+        gl_FragColor=vec4(sky,1.);
+        #include <colorspace_fragment>
+      }`,
   }),
 );
-skyline.scale.x = -1;
 scene.add(skyline);
 const facade = document.createElement("canvas");
 facade.width = 256;
 facade.height = 512;
 const pen = facade.getContext("2d");
-pen.fillStyle = "#455369";
-pen.fillRect(0, 0, 256, 512);
-for (let y = 0; y < 512; y += 32) {
-  pen.fillStyle = "#8697ab";
-  pen.fillRect(0, y, 256, 3);
-  for (let x = 0; x < 256; x += 24) {
-    pen.fillStyle =
-      rand() < 0.18 ? "#ffce8a" : rand() < 0.55 ? "#23354c" : "#344b66";
-    pen.fillRect(x + 3, y + 5, 20, 22);
-    pen.fillStyle = "#ffffff33";
-    pen.fillRect(x + 3, y + 5, 20, 2);
-  }
-}
 const map = new THREE.CanvasTexture(facade);
 map.colorSpace = THREE.SRGBColorSpace;
 map.anisotropy = 4;
-const towerMat = new THREE.MeshBasicMaterial({ map });
+// Hai bản đồ riêng cho phản xạ kính ban ngày và ánh đèn phòng về đêm.
+const glowAtlas = document.createElement("canvas");
+glowAtlas.width = 256;
+glowAtlas.height = 512;
+const rooms = glowAtlas.getContext("2d");
+for (let y = 0; y < 512; y += 32)
+  for (let x = 0; x < 256; x += 32) {
+    const tint = rand(),
+      lit = rand() < 0.25;
+    const glass = pen.createLinearGradient(x, y, x + 6, y + 32);
+    glass.addColorStop(0, tint > 0.5 ? "#87a6ba" : "#69899e");
+    glass.addColorStop(0.84, tint > 0.5 ? "#304958" : "#243b4a");
+    glass.addColorStop(0.86, "#172933");
+    glass.addColorStop(1, "#3f4d57");
+    pen.fillStyle = glass;
+    pen.fillRect(x, y, 32, 32);
+    for (const u of [0, 16]) {
+      pen.fillStyle = "#b7c7ce";
+      pen.fillRect(x + u, y, 1, 26);
+      pen.fillStyle = "#1a2837";
+      pen.fillRect(x + u + 1, y, 1, 26);
+    }
+    if (lit) {
+      rooms.fillStyle = tint > 0.42 ? "#ffd495" : "#bde3ff";
+      rooms.globalAlpha = 0.26 + rand() * 0.68;
+      rooms.fillRect(x + 2, y + 2, 14, 22);
+      rooms.fillRect(x + 18, y + 2, 14, 22);
+      rooms.fillStyle = "#372f32";
+      rooms.fillRect(x + 3, y + 16, 9, 8);
+      rooms.fillRect(x + 20, y + 11, 3, 13);
+    }
+  }
+const officeLight = new THREE.CanvasTexture(glowAtlas);
+officeLight.colorSpace = THREE.SRGBColorSpace;
+const towerMat = new THREE.MeshStandardMaterial({
+  map,
+  roughness: 0.34,
+  metalness: 0.23,
+  emissive: 0xffffff,
+  emissiveMap: officeLight,
+});
 const batch = {};
 function pool(key, geometry, material, capacity) {
   const mesh = new THREE.InstancedMesh(geometry, material, capacity);
@@ -82,26 +146,114 @@ function pool(key, geometry, material, capacity) {
   scene.add(mesh);
   batch[key] = mesh;
 }
+pool(
+  "shop",
+  cube,
+  new THREE.MeshStandardMaterial({ roughness: 0.29, metalness: 0.54 }),
+  300,
+);
 pool("tower", cube, towerMat, 120);
 pool(
   "structure",
   cube,
   new THREE.MeshStandardMaterial({ roughness: 0.76 }),
-  600,
+  1400,
 );
-pool("light", cube, new THREE.MeshBasicMaterial(), 350);
-pool(
-  "pine",
-  new THREE.ConeGeometry(1, 1, 9),
-  new THREE.MeshStandardMaterial({ flatShading: true }),
-  640,
+pool("light", cube, new THREE.MeshBasicMaterial(), 650);
+// Đá sườn đèo và lớp bê tông có bề mặt nhám bắt ánh sáng.
+const aggregate = new THREE.TextureLoader().load(
+  "data:image/jpeg;base64,@@asphalt.jpg@@",
 );
+aggregate.colorSpace = THREE.SRGBColorSpace;
+aggregate.wrapS = aggregate.wrapT = THREE.RepeatWrapping;
+aggregate.repeat.set(2, 2);
 pool(
   "rock",
   new THREE.DodecahedronGeometry(1, 0),
-  new THREE.MeshStandardMaterial({ flatShading: true }),
-  180,
+  new THREE.MeshStandardMaterial({
+    map: aggregate,
+    roughness: 1,
+    flatShading: true,
+  }),
+  240,
 );
+pool(
+  "concrete",
+  cube,
+  new THREE.MeshStandardMaterial({ map: aggregate, roughness: 0.88 }),
+  240,
+);
+pool(
+  "conduit",
+  cube,
+  new THREE.MeshStandardMaterial({ metalness: 0.6, roughness: 0.45 }),
+  550,
+);
+// Mặt đứng dùng từng phần của cùng một dãy nhà. Mặt đường cong vẫn có chiều sâu thật.
+function sceneryTexture(url) {
+  const tex = new THREE.TextureLoader().load(url);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+const avenue = sceneryTexture("data:image/png;base64,@@avenue.png@@");
+const greenery = sceneryTexture("data:image/png;base64,@@tree.png@@");
+const shops = [];
+for (let i = 0; i < 4; i++) {
+  const geo = new THREE.PlaneGeometry(1, 1),
+    uv = geo.attributes.uv;
+  for (let j = 0; j < uv.count; j++) uv.setX(j, (i + uv.getX(j)) * 0.25);
+  const mat = new THREE.MeshStandardMaterial({
+    map: avenue,
+    emissiveMap: avenue,
+    emissive: 0xffffff,
+    roughness: 0.79,
+  });
+  shops.push(mat);
+  pool("front" + i, geo, mat, 100);
+}
+pool(
+  "tree",
+  new THREE.PlaneGeometry(1, 1),
+  new THREE.MeshStandardMaterial({
+    map: greenery,
+    alphaTest: 0.44,
+    side: THREE.DoubleSide,
+    roughness: 1,
+  }),
+  1800,
+);
+function roadsideTree(x, z, h, r) {
+  put("tree", x, h * 0.5 - 0.16, z, h * 0.93, h, 1, 0xffffff, r * 0.55 - 0.25);
+  put("tree", x, h * 0.5 - 0.16, z, h * 0.93, h, 1, 0xe0e4da, r * 0.55 + 1.32);
+}
+pool("cable", cube, new THREE.MeshStandardMaterial({ color: 0xa33825 }), 300);
+const upAxis = new THREE.Vector3(0, 1, 0),
+  cableDir = new THREE.Vector3();
+// Sóng nhỏ, ánh phản chiếu chuyển động theo thời gian và quãng đường.
+const bay = new THREE.Mesh(
+  new THREE.PlaneGeometry(460, 650, 1, 1),
+  new THREE.ShaderMaterial({
+    uniforms: { phase: { value: 0 }, day: { value: 1 }, offset: { value: 0 } },
+    vertexShader: `varying vec3 wp;void main(){wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
+    fragmentShader: `varying vec3 wp;uniform float phase,day,offset;
+ void main(){
+   vec2 p=vec2(wp.x,wp.z-offset);
+   float dist=length(wp.xz);
+   float ripple=sin(p.y*3.3+phase*1.6+sin(p.x*1.1+p.y*.4)*2.)*.32+
+      sin(p.y*5.2+sin(p.x*.8+phase*1.2)*3.)*.23+sin(p.x*.45-p.y*.95+phase)*.21;
+   float foam=pow(max(0.,ripple),4.)*(1.-smoothstep(20.,95.,dist));
+   vec3 water=mix(vec3(.009,.108,.16),vec3(.08,.34,.47),smoothstep(8.,120.,dist));
+   water+=vec3(.055,.12,.17)*ripple*(1.-smoothstep(32.,126.,dist));
+   gl_FragColor=vec4((water+foam*vec3(.56,.7,.75))*(.09+.91*day),1.);
+ #include <colorspace_fragment>
+ }`,
+  }),
+);
+bay.rotation.x = -Math.PI / 2;
+scene.add(bay);
+batch.tree.castShadow = true;
+batch.structure.receiveShadow = true;
 const temp = new THREE.Object3D(),
   tint = new THREE.Color();
 function put(type, x, y, z, w, h, d, color, yaw = 0, lean = 0) {
@@ -115,18 +267,60 @@ function put(type, x, y, z, w, h, d, color, yaw = 0, lean = 0) {
 }
 const noise = (n) => Math.abs(Math.sin(n * 487.234 + 13.54) * 3847.5) % 1;
 
-// Bốn vùng cảnh vật, mỗi vùng dài 500 m.
+// Mỗi tuyến có một cảnh quan chính, xen kẽ những đoạn nối.
+const itineraries = [
+  [2, 2, 2, 0, 0, 2, 2, 2],
+  [0, 0, 0, 4, 0, 0, 2, 2, 0, 0],
+  [1, 1, 1, 3, 1, 1, 2, 2, 1, 3, 1, 1],
+  [4, 4, 4, 4, 2, 4, 4, 0, 0, 3, 4, 2, 4, 4],
+  [3, 3, 4, 3, 3, 2, 3, 1, 1, 3, 4, 4, 3, 2, 3, 3],
+];
+const demoRoute = [0, 1, 2, 3, 4, 2, 1, 0];
+function route() {
+  return deck ? demoRoute : itineraries[level - 1];
+}
 function zone(m) {
-  return Math.floor((((m % 2000) + 2000) % 2000) / 500);
+  const n = route().length;
+  return route()[((Math.floor(m / 250) % n) + n) % n];
+}
+function tunnelFactor() {
+  const within = dist % 250;
+  return zone(dist) === 3
+    ? Math.min(
+        1,
+        zone(dist - within - 1) === 3 ? 1 : within / 22,
+        zone(dist - within + 250) === 3 ? 1 : (250 - within) / 22,
+      )
+    : 0;
 }
 function travel() {
   for (const mesh of Object.values(batch)) mesh.count = 0;
   const section = zone(dist);
+  roadside();
+  raceScenery();
+  const bridge = route()
+    .map((r, i) => (r === 2 ? i * 250 + 125 : null))
+    .filter((c) => c !== null && Math.abs(c - dist) < 320)
+    .sort((a, b) => Math.abs(a - dist) - Math.abs(b - dist))[0];
+  bay.visible = bridge !== undefined;
+  if (bay.visible) {
+    bay.position.set(0, -0.085, dist - bridge);
+    bay.material.uniforms.phase.value = motionTime;
+    bay.material.uniforms.offset.value = dist;
+  }
+
+  skyline.material.uniforms.row.value = deck
+    ? section === 2
+      ? 0
+      : section === 1
+        ? 1
+        : 2
+    : [2, 1, 0, 2, 2][section];
   skyline.position.copy(cam.position);
   skyline.rotation.y =
-    0.7 + Math.atan(curve(dist + 1) - curve(dist)) + dist * 0.00038;
+    Math.atan(curve(dist + 1) - curve(dist)) + 0.11 * Math.sin(dist / 370);
   for (
-    let n = Math.floor(dist / 10) - 7;
+    let n = Math.floor(dist / 10) - 8;
     n <= Math.floor(dist / 10) + 18;
     n++
   ) {
@@ -139,29 +333,211 @@ function travel() {
     for (const side of [-1, 1]) {
       const r = noise(n + side * 71);
       if (region === 0) {
-        const h = 10 + r * 36;
+        const h = 17.4 + Math.floor(r * 4) * 1.3;
+        const offset = 12.35;
+        const index = (((n * side + Math.floor(n / 4) + 12) % 4) + 4) % 4;
+        const width = 10.15 * Math.sqrt(1 + (center(d + 1) - x) ** 2);
         put(
-          "tower",
-          x + side * (21 + 5 * r),
-          h / 2,
+          "front" + index,
+          x + side * offset,
+          h * 0.5,
           z,
-          12,
+          width,
           h,
-          9.6,
-          r > 0.5 ? 0xffe2c3 : 0xa6bcd7,
+          1,
+          0xffffff,
+          yaw - (side * Math.PI) / 2,
+        );
+        put(
+          "structure",
+          x + side * (offset + 5.8),
+          h * 0.5,
+          z,
+          9.5,
+          h,
+          width,
+          0xb8a18a,
           yaw,
         );
         put(
           "structure",
-          x + side * (21 + 5 * r),
+          x + side * (offset + 4.8),
           h,
           z,
-          12.2,
-          0.45,
-          10,
-          0x343c49,
+          10.2,
+          0.36,
+          width,
+          0xe4d3b5,
           yaw,
         );
+        if (n % 2 === 0) roadsideTree(x + side * 10.45, z, 6.2 + r * 3, r);
+        if (n % 3 === 0)
+          put(
+            "tower",
+            x + side * 38,
+            17,
+            z,
+            15,
+            38 + r * 20,
+            18,
+            0xc5d2dc,
+            yaw,
+          );
+        if (n % 2 !== 0) {
+          put(
+            "structure",
+            x + side * 11.45,
+            3.53,
+            z,
+            1.98,
+            0.18,
+            6.2,
+            index % 2 ? 0x803123 : 0x254943,
+            yaw,
+          );
+          put(
+            "light",
+            x + side * 10.55,
+            3.41,
+            z,
+            0.08,
+            0.045,
+            6,
+            0xffda97,
+            yaw,
+          );
+        }
+      } else if (region === 4) {
+        if (side === 1 && n % 17 < 8) {
+          roadsideTree(x + side * 12, z, 4 + r * 2, r);
+          put(
+            "structure",
+            x + side * 15,
+            0.65,
+            z,
+            0.45,
+            1.3,
+            11,
+            0x5b6671,
+            yaw,
+          );
+          put("light", x + side * 14.8, 1.29, z, 0.09, 0.07, 11, 0xffcb75, yaw);
+          continue;
+        }
+        if (n % 2 === 0) {
+          roadsideTree(x + side * 9.98, z, 5.6 + r * 2, r);
+          put(
+            "structure",
+            x + side * 9.98,
+            0.26,
+            z,
+            1.64,
+            0.52,
+            1.65,
+            0x838b88,
+            yaw,
+          );
+        }
+        const h = 29 + Math.floor(r * 8) * 3.3;
+        // Mặt tiền, mái đón và cột theo cùng một tiếp tuyến với vỉa hè.
+        const facadePart = (key, offset, y, dz, w, height, depth, color) =>
+          put(
+            key,
+            x + side * offset + Math.sin(yaw) * dz,
+            y,
+            z + Math.cos(yaw) * dz,
+            w,
+            height,
+            depth,
+            color,
+            yaw,
+          );
+        facadePart("structure", 16, 1.85, 0, 6, 3.7, 9.95, 0x172c38);
+        facadePart("structure", 14.6, 3.82, 0, 5.9, 0.26, 9.96, 0x68777b);
+        facadePart(
+          "light",
+          11.66,
+          3.69,
+          0,
+          0.065,
+          0.063,
+          9.74,
+          r > 0.35 ? 0xffd499 : 0x9bdeff,
+        );
+        for (const dz of [-4.84, -2.42, 0, 2.42, 4.84]) {
+          facadePart("structure", 12.83, 1.9, dz, 0.34, 3.8, 0.16, 0xa8b1af);
+          if (dz < 4.8) {
+            facadePart(
+              "shop",
+              12.94,
+              1.61,
+              dz + 1.21,
+              0.08,
+              2.79,
+              2.28,
+              r < 0.32 ? 0x825848 : r < 0.68 ? 0x375064 : 0x577477,
+            );
+            facadePart(
+              "light",
+              12.87,
+              3.04,
+              dz + 1.2,
+              0.035,
+              0.07,
+              2.22,
+              r < 0.32 ? 0xffbc84 : 0xdedbcb,
+            );
+            facadePart(
+              "structure",
+              12.87,
+              2.51,
+              dz + 1.2,
+              0.055,
+              0.055,
+              2.34,
+              0x1a2329,
+            );
+            facadePart(
+              "structure",
+              12.87,
+              1.31,
+              dz + 1.2,
+              0.055,
+              2.47,
+              0.055,
+              0x26303a,
+            );
+          }
+        }
+        for (const dz of [-4.7, 4.7])
+          facadePart("structure", 14.98, h / 2, dz, 0.34, h, 0.22, 0x64737c);
+        if (r > 0.53) {
+          facadePart(
+            "structure",
+            12.12,
+            3.19,
+            0,
+            1.52,
+            0.19,
+            6.7,
+            r > 0.77 ? 0x963f2e : 0x1f4346,
+          );
+          facadePart("light", 11.39, 3.06, 0, 0.05, 0.05, 6.68, 0xffc698);
+        }
+        if (n % 3 === 0)
+          facadePart("structure", 20, h + 1, 0, 6, 2, 5, 0x5c6269);
+        put(
+          "tower",
+          x + side * 21,
+          h / 2,
+          z,
+          12,
+          h,
+          9.86,
+          r > 0.5 ? 0xffe2c3 : 0xa6bcd7,
+          yaw,
+        );
+        put("structure", x + side * 21, h, z, 12.2, 0.45, 10, 0x343c49, yaw);
         put(
           "tower",
           x + side * (43 + 16 * r),
@@ -173,61 +549,192 @@ function travel() {
           0x9babc1,
         );
       } else if (region === 1) {
-        put(
-          "rock",
-          x + side * (24 + r * 6),
-          1,
-          z,
-          10,
-          6 + 14 * r,
-          10,
-          0x736458,
-          r,
-        );
+        if (n % 4 === 0) {
+          const signX = x + side * 8.7;
+          put("structure", signX, 1.2, z, 0.09, 2.4, 0.09, 0x959590);
+          put(
+            "beacon",
+            signX,
+            2.21,
+            z,
+            0.92,
+            0.92,
+            0.085,
+            0xffc327,
+            yaw,
+            0.785,
+          );
+          for (const dir of [-1, 1])
+            put(
+              "structure",
+              signX,
+              2.21 + 0.146 * dir,
+              z + 0.06,
+              0.45,
+              0.11,
+              0.07,
+              0x111621,
+              yaw,
+              0.69 * side * dir,
+            );
+        }
+        const valley = side === 1 && (n + 210) % 14 < 10;
+        const bank = valley ? 1.2 : 4 + 6 * r;
+        for (let k = 0; k < 3; k++) {
+          const height = bank * (0.55 + 0.65 * noise(n * 3 + k));
+          const dz = k * 3.4 - 3;
+          put(
+            "rock",
+            center(d - dz) + side * (valley ? 16 : 19),
+            -0.7,
+            z + dz,
+            6.8,
+            height,
+            6.8,
+            0xb2ad97,
+            yaw,
+            r * 0.29,
+          );
+          roadsideTree(
+            center(d - dz) + side * (10.8 + r * 2),
+            z + dz,
+            1.35 + noise(n + k) * 1.9,
+            r,
+          );
+        }
+        if (valley) {
+          if (n % 3 === 0) roadsideTree(x + side * 13, z, 4.6 + r * 3, r);
+          for (let k = 0; k < 4; k++)
+            roadsideTree(
+              x + side * (17 + k * 6),
+              z + r * 5,
+              4 + r * 3,
+              noise(n + k),
+            );
+          continue;
+        }
+        roadsideTree(x + side * (24 + r * 5), z, 14 + r * 8, r);
+        roadsideTree(x + side * (29 + r * 5), z + 4, 17 + r * 7, 1 - r);
+        roadsideTree(x + side * 10.6, z + 2, 2.6 + r * 2, r);
         for (let k = 0; k < 3; k++) {
           const px = x + side * (10.6 + noise(n * 5 + k) * 6),
             pz = z + k * 3.2,
             H = 5 + noise(n + k * 13) * 8;
-          put("structure", px, H * 0.25, pz, 0.32, H * 0.5, 0.32, 0x513027);
-          for (let j = 0; j < 3; j++)
-            put(
-              "pine",
-              px,
-              H * (0.42 + j * 0.2),
-              pz,
-              H * (0.22 - 0.04 * j),
-              H * 0.49,
-              H * (0.22 - 0.04 * j),
-              [0x12372f, 0x205044, 0x306251][j],
-              r,
-            );
+          roadsideTree(px, pz, H, r);
+          roadsideTree(px + side * 5, pz - 1.4, H * 1.37, 1 - r);
         }
       } else if (region === 2) {
         put("structure", x + side * 8.1, 1, z, 0.27, 2, 0.28, 0x24303d);
         if (n % 5 === 0) {
           put("structure", x + side * 9, 9, z, 1.25, 20, 1.4, 0xb23b26);
+          for (const h of [1.6, 5.9, 12.7, 16.4, 18.8])
+            put("structure", x + side * 9, h, z, 1.43, 0.21, 1.57, 0x75251b);
+          put(
+            "structure",
+            x + side * 9,
+            9,
+            z + 0.71,
+            0.66,
+            15,
+            0.042,
+            0x93291c,
+          );
+          put(
+            "light",
+            x + side * 8.51,
+            9,
+            z + 0.735,
+            0.044,
+            14.5,
+            0.055,
+            0xffb879,
+          );
+          put(
+            "structure",
+            x + side * 7.26,
+            15.59,
+            z,
+            0.67,
+            4,
+            0.88,
+            0x9e3425,
+            yaw,
+            -side * 0.84,
+          );
           put("structure", x + side * 4.5, 17, z, 9.15, 1.1, 1.3, 0xc94831);
           put("light", x + side * 9, 19.2, z, 0.5, 0.5, 0.5, 0xff5540);
         }
-        const span = ((n % 5) + 5) % 5;
+        // Cáp treo theo đường cong võng giữa hai trụ liên tiếp.
+        const cableHeight = (a) =>
+          4.2 + 13.6 * (((((a % 50) + 50) % 50) - 25) / 25) ** 2;
+        for (let i = 0; i < 5; i++) {
+          const u = d + i * 2,
+            h0 = cableHeight(at + i * 2),
+            h1 = cableHeight(at + i * 2 + 2);
+          const dx = center(u + 2) - center(u),
+            dy = h1 - h0;
+          const cable = batch.cable;
+          temp.position.set(
+            center(u) + side * 8.6 + dx / 2,
+            (h0 + h1) / 2,
+            -u - 1,
+          );
+          temp.quaternion.setFromUnitVectors(
+            upAxis,
+            cableDir.set(dx, dy, -2).normalize(),
+          );
+          temp.scale.set(0.135, Math.hypot(2, dx, dy) + 0.08, 0.135);
+          temp.updateMatrix();
+          cable.setMatrixAt(cable.count++, temp.matrix);
+          if (i % 2 === 0)
+            put(
+              "structure",
+              center(u) + side * 8.6,
+              (h0 + 1) / 2,
+              -u,
+              0.055,
+              h0 - 1,
+              0.055,
+              0x913526,
+            );
+        }
         put(
           "structure",
-          x + side * 8.4,
-          1 + Math.abs(2.5 - span) * 3,
+          x + side * 8.5,
+          1.05,
           z,
-          0.1,
-          2 + Math.abs(2.5 - span) * 6,
-          0.1,
-          0xbf4e39,
+          0.16,
+          0.16,
+          11,
+          0xa44231,
+          yaw,
         );
-        put("rock", x + side * 70, -9, z, 28, 15 + r * 20, 23, 0x52445a);
       } else {
-        put("structure", x + side * 10, 4, z, 2, 10, 11.3, 0x252539, yaw);
-        put("structure", x + side * 5, 8.5, z, 11, 1, 11.2, 0x1d2030, yaw);
-        put("light", x + side * 8.6, 2.35, z, 0.17, 0.22, 10.5, 0x27daff, yaw);
-        put("light", x + side * 4.8, 7.91, z, 0.4, 0.09, 7, 0xffefbb, yaw);
-        put("light", x + side * 8.7, 4.5, z, 0.28, 7, 0.25, 0xff7029);
-        put("light", x + side * 4.4, 7.8, z, 8.95, 0.2, 0.22, 0xff7029);
+        // Mạch ghép bê tông, máng cáp và đèn âm trần.
+        const wall = (type, offset, h, w, height, depth, color) =>
+          put(type, x + side * offset, h, z, w, height, depth, color, yaw);
+        if (n % 3 === 0) {
+          wall("structure", 8.52, 3.54, 0.24, 7.22, 0.44, 0x3b4449);
+          wall("structure", 4.3, 7.29, 8.72, 0.26, 0.48, 0x343e49);
+          wall("light", 7.99, 5.43, 0.12, 2.5, 0.29, 0x7bbcff);
+        }
+        wall("concrete", 10, 3.8, 2, 9, 11.5, 0xb5b6b8);
+        wall("concrete", 5, 8.25, 11, 1, 11.6, 0x555563);
+        wall("concrete", 8.74, 6.93, 2.45, 1.8, 11.5, 0x787982);
+        wall("structure", 8.92, 2.3, 0.21, 4.9, 0.13, 0x292933);
+        wall("structure", 8.8, 1.8, 0.18, 0.39, 11.2, 0xae4526);
+        wall("light", 8.67, 1.98, 0.09, 0.035, 11.1, 0xffb369);
+        for (const h of [4.4, 4.58, 4.76])
+          wall("conduit", 8.8, h, 0.18, 0.11, 11.4, 0x313342);
+        wall("conduit", 8.69, 4.6, 0.23, 0.84, 0.12, 0x9c9ca3);
+        wall("conduit", 4.35, 7.64, 0.64, 0.24, 11.2, 0x292b34);
+        wall("light", 4.35, 7.48, 0.36, 0.07, 6.8, 0xffedc5);
+        wall("light", 8.66, 3.7, 0.12, 0.16, 3.5, 0xfbf0dd);
+        if (n % 4 === 0) {
+          wall("structure", 8.62, 2.29, 0.28, 2.74, 1.44, 0x353a43);
+          wall("light", 8.43, 3.82, 0.13, 0.36, 1.36, 0x42db9e);
+          wall("structure", 8.43, 1.72, 0.16, 1.25, 0.65, 0xcd3421);
+        }
       }
     }
   }
@@ -235,15 +742,14 @@ function travel() {
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
-  for (const p of palms) p.g.visible = zone(dist - p.g.position.z) < 2;
-  const tunnel =
-    section === 3
-      ? Math.min(1, (dist % 500) / 25, (500 - (dist % 500)) / 25)
-      : 0;
+
+  const tunnel = tunnelFactor();
   light.intensity = 2.8 - 2.5 * tunnel;
-  scene.fog.color.set(0xf4c5aa).lerp(tint.set(0x353454), tunnel);
+  scene.fog.color.set(0xbdced9).lerp(tint.set(0x353454), tunnel);
   scene.fog.far = 170 - 65 * tunnel;
-  mats.get("#47444b").color.set(section === 2 ? 0x426681 : 0x47444b);
+  mats
+    .get("#47444b")
+    .color.set(section === 2 ? 0x426681 : section === 1 ? 0x354a30 : 0x47444b);
   const bend = Math.atan(center(9) / 9);
   roll(
     dist,

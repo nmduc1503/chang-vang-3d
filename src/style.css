@@ -693,3 +693,1220 @@ body:not(.deck) p {
     margin-bottom: 4px;
   }
 }
+#garage {
+  display: none;
+}
+.lobby #garage {
+  display: block;
+}
+.lobby canvas {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+.lobby canvas:active {
+  cursor: grabbing;
+}
+.lobby #shade {
+  background:
+    linear-gradient(90deg, #08080bcc 0%, #08080b70 24%, transparent 49%),
+    linear-gradient(
+      0deg,
+      #030c16ed,
+      transparent 26%,
+      transparent 80%,
+      #030c167a
+    );
+}
+.lobby #tag,
+.lobby #copy,
+.lobby #headline,
+.lobby #note {
+  display: none;
+}
+.lobby #logo:before {
+  background: repeating-linear-gradient(
+    90deg,
+    #ef2026 0 8px,
+    transparent 8px 12px
+  );
+}
+.lobby header {
+  top: 3%;
+  border-bottom: none;
+  padding-bottom: 1.5vh;
+}
+.lobby #panel {
+  left: 5%;
+  top: 49%;
+  transform: none;
+  width: 32%;
+  overflow: visible;
+  max-height: none;
+}
+.lobby #settings {
+  margin: 0 0 2.6vh;
+}
+.lobby #settings div {
+  margin-bottom: 1.25vh;
+}
+.lobby #settings button,
+.lobby #hand,
+#orbit button {
+  color: #e0e8ee;
+  background: #132731b8;
+  border: 1px solid #ffffff36;
+  border-radius: 4px;
+  font: clamp(11px, 1vw, 16px) Body;
+  padding: 0.62em 0.9em;
+}
+.lobby #settings .chosen,
+.lobby #go {
+  background: #ffda08;
+  color: #081b20;
+}
+.lobby #go {
+  font-size: clamp(19px, 1.8vw, 32px);
+  clip-path: none;
+  border-radius: 4px;
+  margin: 0;
+  padding: 0.55em 1.15em;
+}
+.lobby #hand {
+  margin: 0 0 0 0.5vw;
+  vertical-align: 2px;
+}
+.lobby #levelInfo {
+  color: #c3d8e4;
+  font-size: clamp(11px, 1vw, 16px);
+}
+#spec {
+  position: fixed;
+  left: 5%;
+  top: 16%;
+  pointer-events: none;
+}
+#spec small {
+  color: #fff;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+}
+#modelName {
+  font: italic 800 clamp(42px, min(7.3vw, 12vh), 140px)/1 Race;
+  margin: 0.03em 0 0.13em;
+  text-transform: uppercase;
+  color: #f7fafc;
+  letter-spacing: -0.035em;
+}
+#choices,
+#swatches {
+  display: flex;
+  gap: 1vw;
+  pointer-events: auto;
+}
+#choices button {
+  padding: 5px 0;
+  border-bottom: 2px solid transparent;
+  font-size: clamp(12px, 1.1vw, 18px);
+  color: #becbd6;
+}
+#choices button.current {
+  border-color: #ffda08;
+  color: white;
+}
+#swatches {
+  margin: 2.4vh 0;
+  gap: 1vw;
+}
+#swatches button {
+  width: clamp(20px, 2vw, 32px);
+  padding: 0;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 1px 3px #fffa,
+    inset 0 -3px 6px #0005;
+  outline: 1px solid #fff4;
+}
+#swatches .current {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+#dragHint,
+#orbit {
+  position: fixed;
+  font-size: 12px;
+  bottom: 5.5%;
+  color: #d7e3ed;
+}
+#dragHint {
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+#orbit {
+  right: 5%;
+  display: flex;
+  gap: 8px;
+  z-index: 3;
+}
+.lobby footer {
+  right: auto;
+  bottom: 4.3%;
+}
+.lobby #notice {
+  background: #08141de6;
+  color: white;
+}
+.lobby #flash:hover,
+.lobby #angle:hover {
+  border-color: #ffda08;
+}
+#flashRace {
+  display: none;
+}
+.drive #flashRace {
+  display: block;
+  color: #a9fff1;
+  white-space: nowrap;
+  font: 13px Body;
+}
+@media (max-width: 1100px) {
+  .lobby #panel {
+    width: 40%;
+  }
+  .lobby #hand {
+    margin: 5px 0;
+  }
+  .lobby #settings label {
+    width: 38px;
+  }
+  #dragHint {
+    bottom: 12%;
+    left: 69%;
+  }
+}
+@media (max-aspect-ratio: 108/100) {
+  .lobby #panel {
+    top: auto;
+    bottom: 9%;
+    width: 90%;
+  }
+  #spec {
+    top: 11%;
+  }
+  #modelName {
+    font-size: clamp(36px, 8vw, 72px);
+  }
+  #choices,
+  #swatches {
+    gap: 14px;
+  }
+  #swatches {
+    margin: 1.5vh 0;
+  }
+  .lobby #settings {
+    margin: 0 0 6px;
+  }
+  .lobby #settings div {
+    display: inline-flex;
+    margin-right: 12px;
+  }
+  .lobby #levelInfo {
+    display: block;
+  }
+  #dragHint {
+    display: none;
+  }
+  #orbit {
+    bottom: 2%;
+  }
+  .lobby footer {
+    bottom: 1%;
+  }
+  .lobby #hand {
+    margin-left: 6px;
+  }
+  .lobby #notice {
+    position: absolute;
+    bottom: 100%;
+  }
+}
+@media (max-height: 550px) and (min-aspect-ratio: 108/100) {
+  #spec {
+    top: 13%;
+  }
+  #modelName {
+    font-size: 9vh;
+  }
+  .lobby #panel {
+    top: 46%;
+    width: 47%;
+  }
+  .lobby #settings {
+    margin: 0 0 3px;
+  }
+  .lobby #settings button {
+    padding: 4px 7px;
+  }
+  .lobby #hand,
+  .lobby #go {
+    padding: 7px;
+  }
+  .lobby #notice {
+    position: fixed;
+    left: 50%;
+    width: 43%;
+    bottom: 12%;
+    background: #07121cce;
+  }
+  #dragHint {
+    display: none;
+  }
+  .lobby footer {
+    bottom: 1%;
+  }
+}
+@media (max-width: 680px) {
+  .drive header {
+    gap: 5px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .drive #stats {
+    order: 8;
+    width: 100%;
+    text-align: center;
+    display: block;
+    font-size: 12px;
+  }
+  .drive #flashRace,
+  .drive #music,
+  .drive #sound {
+    font-size: 11px !important;
+    padding: 6px !important;
+  }
+}
+
+#radio {
+  font: 12px Body;
+  white-space: nowrap;
+  color: #84efdc;
+  background: #081924bd;
+  border: 1px solid #a3ebe446;
+  border-radius: 22px;
+  padding: 8px 13px;
+}
+.drive #radio {
+  position: fixed;
+  bottom: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+@media (max-width: 830px) {
+  .lobby #radio {
+    position: fixed;
+    right: 5%;
+    top: 10%;
+    font-size: 10px;
+  }
+  .drive #radio,
+  .deck #radio {
+    display: none;
+  }
+}
+@media (max-width: 500px) {
+  .lobby #radio {
+    top: auto;
+    bottom: 34%;
+    right: 5%;
+  }
+}
+
+/* Xưởng đua: giữ trống giữa màn hình để quan sát thân xe. */
+.lobby {
+  color: white;
+}
+.lobby #logo {
+  font-size: clamp(19px, 2.3vw, 40px);
+  margin-right: auto;
+}
+.lobby #stats:empty {
+  display: none;
+}
+.lobby #radio {
+  color: white;
+  border-color: #ffffff4d;
+  background: #111a;
+}
+.lobby #settings button,
+.lobby #hand,
+#orbit button {
+  background: #101014b8;
+  border-color: #ffffff63;
+  color: white;
+}
+.lobby #settings .chosen {
+  background: #ffdb00;
+  color: #101010;
+  border-color: transparent;
+}
+.lobby #go {
+  background: #ffda00;
+  color: black;
+  font-size: clamp(22px, 2.55vw, 46px);
+  clip-path: polygon(9% 0, 100% 0, 91% 100%, 0 100%);
+  padding: 0.4em 1.35em;
+  margin-left: -0.25em;
+}
+.lobby #go:hover {
+  background: #fff294;
+}
+.lobby button:active {
+  transform: scale(0.96);
+}
+.lobby #levelInfo {
+  color: white;
+  text-shadow: 0 1px 4px black;
+}
+.lobby #make {
+  font: italic 1.95vw Race;
+  letter-spacing: 0.04em;
+}
+#choices button {
+  color: white;
+  text-shadow: 0 1px 3px black;
+}
+#swatches button {
+  background-image: linear-gradient(145deg, #fffa, transparent 45%, #0006);
+  outline: 1px solid white;
+}
+#swatches .current {
+  outline: 2px solid #ffdc00;
+  outline-offset: 3px;
+}
+.lobby #swatches {
+  gap: 0.85vw;
+}
+.lobby #dragHint {
+  bottom: 2%;
+  color: white;
+  text-shadow: 0 1px 5px black;
+}
+.lobby #orbit button {
+  font-size: clamp(12px, 1.12vw, 19px);
+}
+.lobby #orbit button:hover {
+  border-color: #ffda00;
+}
+@media (min-aspect-ratio: 109/100) and (min-height: 551px) {
+  .lobby #spec {
+    top: 17%;
+  }
+  .lobby #modelName {
+    font-size: min(6.2vw, 10vh);
+  }
+  .lobby #panel {
+    top: auto;
+    bottom: 11%;
+    width: 36%;
+  }
+  .lobby footer {
+    bottom: 2%;
+  }
+  .lobby #settings {
+    margin-bottom: 4vh;
+  }
+  .lobby #settings button {
+    padding: 0.48em 0.85em;
+  }
+  .lobby #hand {
+    font-size: clamp(13px, 1.25vw, 21px);
+  }
+}
+@media (max-aspect-ratio: 108/100) {
+  .lobby #make {
+    font-size: 18px;
+  }
+  .lobby #swatches {
+    gap: 13px;
+  }
+  .lobby #orbit {
+    bottom: 2%;
+    right: 4%;
+    gap: 4px;
+  }
+  .lobby #orbit button {
+    padding: 7px;
+    font-size: 11px;
+  }
+  .lobby footer {
+    left: 3%;
+    font-size: 10px;
+  }
+  .lobby #radio {
+    top: 9%;
+    bottom: auto;
+  }
+  .lobby #panel {
+    bottom: 9%;
+  }
+  .lobby #logo:before {
+    display: none;
+  }
+  .lobby header {
+    gap: 4px;
+  }
+}
+@media (max-height: 550px) and (min-aspect-ratio: 108/100) {
+  .lobby #spec {
+    top: 16%;
+  }
+  .lobby #panel {
+    top: auto;
+    bottom: 10%;
+  }
+  .lobby #swatches {
+    margin: 5px 0;
+  }
+  .lobby #settings button {
+    padding: 3px 6px;
+  }
+  .lobby #go {
+    padding: 5px 18px;
+  }
+  .lobby #radio {
+    display: none;
+  }
+}
+
+.drive #radio {
+  left: auto;
+  right: 5%;
+  bottom: 12%;
+  transform: none;
+}
+@media (min-aspect-ratio: 109/100) and (max-aspect-ratio: 155/100) {
+  .lobby #settings button {
+    padding: 0.4em 0.65em;
+  }
+  .lobby #levelInfo {
+    max-width: 24vw;
+    display: block;
+  }
+}
+
+/* Cụm công cụ và đồng hồ trên đường đua */
+body header #screen {
+  font: 24px/1 Body;
+  color: white;
+  background: #10141bc9;
+  border-radius: 7px;
+  padding: 6px 10px;
+}
+body header #screen:hover {
+  color: #ffda14;
+}
+body header #sound,
+body header #music,
+.lobby header #radio,
+.drive header #flashRace,
+.drive header #pause {
+  border: 1px solid #ffffff35 !important;
+  border-radius: 6px !important;
+  background: #0b1019d9 !important;
+  color: #fff;
+  font: 600 12px Body !important;
+  padding: 9px 13px !important;
+  white-space: nowrap;
+  min-height: 36px;
+}
+body header button:hover {
+  border-color: #ffdb13 !important;
+}
+.drive header {
+  left: 3%;
+  right: 3%;
+  top: 4%;
+  background: none;
+  padding: 0;
+  gap: 7px;
+  align-items: flex-start;
+}
+.drive #pause {
+  margin: 0;
+  height: 37px;
+  width: 40px;
+}
+.drive #stats {
+  order: -1;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  color: white;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #080e18da;
+  box-shadow: 0 4px 19px #0002;
+  letter-spacing: 0;
+}
+.drive #stats b {
+  background: #ffdc17;
+  color: #0b1018;
+  display: grid;
+  place-items: center;
+  padding: 0 16px;
+  font: italic 28px Race;
+}
+.drive #stats span {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 16px;
+  border-right: 1px solid #ffffff26;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font: 600 10px Body;
+  color: #c7cdd8;
+  gap: 3px;
+}
+.drive #stats strong {
+  font: italic 24px/1 Race;
+  color: #fff;
+}
+.drive #meter {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: #13182288;
+}
+.drive #bar {
+  background: linear-gradient(90deg, #ff8627, #ffe044);
+}
+.drive #speed {
+  color: white;
+  text-shadow: 0 3px 12px #0009;
+  font: italic clamp(48px, 6.5vw, 108px)/1 Race;
+}
+.drive #speed:after {
+  content: " KM/H";
+  font: italic 20px Race;
+  color: #ffdc17;
+}
+.drive #note {
+  font: italic 23px Race;
+  letter-spacing: 1px;
+  color: white;
+  min-width: 165px;
+  text-shadow: 0 2px 6px #0009;
+}
+.drive #note:after {
+  content: "";
+  display: block;
+  margin-top: 6px;
+  height: 11px;
+  transform: skew(-24deg);
+  background: linear-gradient(
+    90deg,
+    #46deff var(--fill),
+    #070e1e88 var(--fill)
+  );
+  mask: repeating-linear-gradient(90deg, black 0 14px, transparent 14px 17px);
+}
+.drive #radio {
+  bottom: 17%;
+  right: 5%;
+  font-size: 11px;
+  color: #fff;
+}
+.drive footer {
+  align-items: end;
+}
+.lobby #orbit {
+  gap: 0;
+  background: #070d16c9;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #fff4;
+}
+.lobby #orbit button {
+  border: 0;
+  border-right: 1px solid #fff3;
+  background: none;
+  padding: 12px 18px;
+  border-radius: 0;
+}
+.lobby #orbit button:hover {
+  color: #ffdb17;
+  background: #ffffff12;
+}
+@media (max-width: 1000px) {
+  .drive #stats span {
+    padding: 7px 9px;
+    font-size: 9px;
+  }
+  .drive #stats strong {
+    font-size: 20px;
+  }
+  .drive header {
+    flex-wrap: wrap;
+  }
+  .drive #stats {
+    width: auto;
+    display: flex;
+  }
+  .drive #stats b {
+    padding: 0 10px;
+  }
+  .drive #radio {
+    display: none;
+  }
+}
+@media (max-width: 780px) {
+  .drive header {
+    justify-content: center;
+  }
+  .drive #stats {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .drive #stats span {
+    flex: 1;
+    padding: 5px 6px;
+    font-size: 8px;
+  }
+  .drive #stats strong {
+    font-size: 18px;
+  }
+  body header #sound,
+  body header #music,
+  .drive header #flashRace,
+  .drive header #pause,
+  body header #screen {
+    padding: 5px 8px !important;
+    min-height: 28px;
+    height: 30px;
+    font-size: 11px !important;
+  }
+  .lobby #orbit button {
+    padding: 7px;
+  }
+  .drive #speed {
+    font-size: 44px;
+  }
+  .drive #speed:after {
+    font-size: 15px;
+  }
+  .drive #monitor {
+    top: 22%;
+  }
+}
+.editing #garage,
+.editing #panel,
+.editing header,
+.editing #link,
+.editing #note {
+  display: none !important;
+}
+#fitting {
+  position: fixed;
+  z-index: 55;
+  top: 50%;
+  left: 6vw;
+  transform: translateY(-50%);
+  width: min(330px, 40vw);
+  color: white;
+  pointer-events: auto;
+}
+#fitting small {
+  letter-spacing: 0.2em;
+  color: #ffda28;
+}
+#fitting h2 {
+  font: italic 900 clamp(36px, 6vw, 78px)/1 sans-serif;
+  letter-spacing: -0.065em;
+  margin: 12px 0 24px;
+}
+#fitting label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #ffffff29;
+  padding: 9px 0;
+}
+#fitting select,
+#fitting input {
+  color: white;
+  background: #273748;
+  border: 0;
+  border-radius: 5px;
+  padding: 4px;
+  width: 115px;
+  height: 35px;
+  font: inherit;
+}
+#readyFit {
+  margin-top: 20px;
+  background: #ffdb24;
+  color: #101720;
+  width: 100%;
+  font-weight: bold;
+}
+#look {
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  #fitting {
+    top: auto;
+    bottom: 2vh;
+    left: 5vw;
+    transform: none;
+    width: 90vw;
+    background: #0a131eea;
+    padding: 10px 16px;
+    max-height: 49vh;
+    overflow: auto;
+  }
+  #fitting h2,
+  #fitting small {
+    display: none;
+  }
+  #fitting label {
+    padding: 3px;
+  }
+  #readyFit {
+    margin: 5px 0;
+  }
+  .drive header #look {
+    position: fixed;
+    right: 14px;
+    top: 135px;
+    padding: 6px 12px;
+  }
+}
+
+.drive header #look {
+  background: #121924eb;
+  border: 1px solid #ffffff40;
+  border-radius: 6px;
+  color: #ffdf48;
+  padding: 9px 12px;
+  font: 600 12px Body;
+}
+#prep {
+  position: fixed;
+  bottom: 1vh;
+  left: 4.6vw;
+  color: #ffdf48;
+  font: 600 12px Body;
+}
+@media (max-width: 800px) {
+  #prep {
+    display: none;
+  }
+  .lobby #orbit {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+/* Chữ trên thân xe và số liệu đồng hồ dùng kích thước riêng. */
+body {
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+#logo,
+#modelName,
+#headline,
+#go,
+#fitting h2,
+.drive #stats strong,
+.drive #speed,
+.drive #note {
+  font-weight: 400 !important;
+  letter-spacing: 0.025em;
+}
+body #logo {
+  font: normal 400 clamp(18px, 2vw, 34px)/1.15 Race;
+  letter-spacing: 0.055em;
+  transform: skew(-8deg);
+}
+.lobby #make {
+  font: 400 clamp(11px, 1.08vw, 18px)/1.5 Body;
+  letter-spacing: 0.19em;
+  color: #ffda36;
+}
+.lobby #modelName {
+  font-style: normal;
+  letter-spacing: 0.015em;
+  line-height: 1.06;
+  transform: skew(-8deg);
+  transform-origin: left bottom;
+  margin: 0.035em 0 0.19em;
+  text-shadow:
+    0 1px #cfd6db,
+    0 2px #818992,
+    0 4px 18px #000a;
+}
+.lobby #choices {
+  gap: 1.5em;
+}
+.lobby #choices button {
+  font: 400 clamp(12px, 1.06vw, 17px)/1.6 Body;
+  color: #c0c9d2;
+  letter-spacing: 0.012em;
+}
+.lobby #choices button.current {
+  color: white;
+}
+.lobby #swatches button {
+  box-shadow:
+    inset 0 3px 6px #fff6,
+    inset 0 -5px 7px #0005;
+  border: none;
+  outline: 1px solid #ffffff7a;
+}
+.lobby #swatches .current {
+  outline: 2px solid #ffdb26;
+  outline-offset: 4px;
+}
+.lobby #settings label {
+  font: 400 12px Body;
+  color: #d5dce4;
+  letter-spacing: 0.045em;
+  width: 54px;
+}
+.lobby #settings button {
+  border-color: #ffffff38;
+  font: 400 clamp(12px, 1.04vw, 17px)/1.3 Body;
+  padding: 0.52em 0.89em;
+}
+.lobby #levelInfo {
+  display: block;
+  margin-top: 1.6vh;
+  font: 400 clamp(12px, 1.06vw, 18px)/1.45 Body;
+  font-variant-numeric: tabular-nums;
+  color: #e5eaf2;
+}
+.lobby #go {
+  font-style: normal;
+  letter-spacing: 0.045em;
+}
+.lobby #panel #hand {
+  font-family: Body;
+}
+.drive #stats strong {
+  font: 400 23px/1.05 Race;
+  letter-spacing: 0.035em;
+}
+.drive #stats span {
+  letter-spacing: 0.08em;
+}
+.drive #speed,
+.drive #note {
+  font-style: normal;
+  transform: skew(-7deg);
+}
+.drive #speed:after {
+  letter-spacing: 0.055em;
+}
+#fitting h2 {
+  font: normal 400 clamp(42px, 6vw, 91px)/1.05 Race;
+  transform: skew(-8deg);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin: 10px 0 8px;
+}
+#fitting p {
+  font: 13px Body;
+  color: #b7c5d4;
+  margin: 0 0 28px;
+}
+#fitting input,
+#fitting select {
+  border: 1px solid #ffffff22;
+  background: #1e2835;
+  border-radius: 4px;
+}
+#fitting #readyFit {
+  font: 400 22px Race;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 10px 0;
+  border-radius: 4px;
+}
+.editing #shade {
+  background: linear-gradient(90deg, #060a10c9, transparent 62%);
+}
+@media (min-aspect-ratio: 109/100) and (min-height: 560px) {
+  .lobby #spec {
+    top: 16%;
+  }
+  .lobby #panel {
+    width: 39%;
+    bottom: 12%;
+  }
+  .lobby #modelName {
+    font-size: min(5.65vw, 9.7vh);
+  }
+}
+@media (max-width: 720px) {
+  .lobby #choices {
+    gap: 16px;
+  }
+  .lobby #settings button {
+    padding: 5px 8px;
+  }
+  #fitting p {
+    display: none;
+  }
+  .lobby #levelInfo {
+    margin-top: 2px;
+  }
+  .lobby #logo {
+    font-size: 16px;
+  }
+  .drive #stats strong {
+    font-size: 17px;
+  }
+  .lobby #make {
+    font-size: 11px;
+  }
+}
+@font-face {
+  font-family: Exo;
+  src: url(data:font/ttf;base64,@@exo2.ttf@@) format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+body,
+body button,
+body select,
+body input {
+  font-family: Exo, Body, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+body button {
+  font-weight: 600;
+}
+body #logo,
+.lobby #modelName,
+#fitting h2,
+body #headline,
+body #go,
+.drive #speed,
+.drive #stats strong,
+.drive #note,
+#fitting #readyFit {
+  font-family: Exo, Body, sans-serif !important;
+  font-weight: 820 !important;
+  letter-spacing: -0.025em;
+}
+body #logo {
+  font-size: clamp(14px, 1.55vw, 24px);
+  letter-spacing: 0.04em;
+}
+.lobby #modelName {
+  font-size: clamp(35px, min(5vw, 8.4vh), 96px);
+  margin: 5px 0 12px;
+  text-shadow:
+    0 2px #505e69,
+    0 5px 16px #0008;
+}
+.lobby #make,
+.lobby #levelInfo,
+.lobby #settings label,
+.lobby #settings button,
+.lobby #choices button,
+.lobby #panel #hand,
+.lobby #orbit button,
+body header button,
+.drive #stats span,
+#fitting select,
+#fitting label,
+#fitting p,
+body #copy,
+body #link,
+#tag {
+  font-family: Exo, Body, sans-serif !important;
+  font-weight: 550;
+}
+.lobby #make {
+  font-weight: 720;
+  letter-spacing: 0.17em;
+}
+.lobby #choices button {
+  font-size: clamp(13px, 1.18vw, 20px);
+  padding-bottom: 6px;
+}
+.lobby #settings label {
+  font-size: 14px;
+}
+.lobby #go {
+  font-size: clamp(19px, 2vw, 35px);
+  padding: 0.58em 1.44em;
+  letter-spacing: 0.02em;
+}
+.drive #pause {
+  width: auto !important;
+  min-width: 58px;
+}
+.drive #speed {
+  font-size: clamp(40px, 5vw, 84px);
+}
+.drive #note {
+  font-size: 19px;
+  letter-spacing: 0.04em;
+}
+.drive #stats strong {
+  font-size: 21px;
+}
+#fitting {
+  padding: clamp(18px, 2vw, 38px);
+  width: clamp(314px, 32vw, 470px);
+  max-height: 94vh;
+  overflow: auto;
+  left: 5%;
+  background: linear-gradient(140deg, #112436f5, #0c1826eb);
+  border-left: 4px solid #ffda24;
+  border-radius: 4px;
+  box-shadow: 0 20px 50px #07122042;
+}
+#fitting h2 {
+  font-size: clamp(33px, 4.2vw, 66px);
+  letter-spacing: -0.035em;
+  text-transform: none;
+}
+#fitting p {
+  margin: 4px 0 15px;
+  color: #d8e2ef;
+}
+#fitting label {
+  padding: 6px 0;
+  font-size: 15px;
+}
+#fitting label[hidden] {
+  display: none;
+}
+#fitting select,
+#fitting input {
+  width: 52%;
+  font-size: 14px;
+  background: #293d4e;
+}
+#angles {
+  display: flex;
+  gap: 5px;
+  margin-top: 14px;
+}
+#angles button {
+  flex: 1;
+  padding: 8px 3px;
+  color: white;
+  font: 600 13px Exo;
+  border: 1px solid #ffffff40;
+  border-radius: 4px;
+}
+#angles button:hover {
+  color: #ffdb24;
+}
+#fitting #readyFit {
+  font-size: 16px;
+  letter-spacing: 0.03em;
+  padding: 13px 0;
+  margin-top: 14px;
+}
+.editing #shade {
+  background: linear-gradient(90deg, #0b1e3455, transparent 65%);
+}
+.pausedRace #panel {
+  background: #0b1523ef;
+  box-shadow: 0 12px 60px #0005;
+  border-left: 4px solid #ffda24;
+  padding: clamp(20px, 3vw, 44px);
+  width: min(550px, 90vw);
+  border-radius: 4px;
+  max-height: 91vh;
+  overflow: auto;
+}
+.pausedRace #headline {
+  font-size: clamp(32px, 4.4vw, 62px);
+  line-height: 1.08;
+  margin: 16px 0;
+  letter-spacing: -0.035em;
+}
+.pausedRace #copy {
+  font-size: 16px;
+  line-height: 1.5;
+  margin: 16px 0 20px;
+}
+.pausedRace #panel button,
+body #restart,
+body #homeBtn {
+  font: 650 15px Exo !important;
+  letter-spacing: 0;
+  padding: 12px 15px;
+  clip-path: none;
+  border-radius: 5px;
+  margin: 4px 5px 4px 0;
+}
+#restart,
+#homeBtn {
+  border: 1px solid #ffffff6b;
+  background: #1a2c3c;
+  color: white;
+}
+#homeBtn {
+  color: #ffb6a8;
+}
+@media (max-width: 720px) {
+  #fitting {
+    top: auto;
+    bottom: 1%;
+    max-height: 47vh;
+    width: 92%;
+    left: 4%;
+    padding: 10px 15px;
+  }
+  #fitting label {
+    padding: 3px 0;
+    font-size: 13px;
+  }
+  #fitting select,
+  #fitting input {
+    height: 29px;
+  }
+  #angles {
+    margin-top: 6px;
+  }
+  #fitting #readyFit {
+    padding: 8px;
+    margin-top: 6px;
+  }
+  .drive #stats strong {
+    font-size: 16px;
+  }
+  .lobby #modelName {
+    font-size: 8vw;
+  }
+  .lobby #settings label {
+    font-size: 12px;
+  }
+  .drive header #look {
+    top: 126px;
+  }
+}
+.pausedRace #panel #headline {
+  font-size: clamp(32px, 4vw, 61px);
+  letter-spacing: -0.02em;
+}
+.lobby #settings .chosen,
+.lobby #swatches .current {
+  box-shadow: 0 0 12px #ffbe0020;
+}
+#fitting #angles button:focus-visible,
+#fitting select:focus-visible,
+button:focus-visible {
+  outline: 2px solid #ffe163;
+  outline-offset: 2px;
+}

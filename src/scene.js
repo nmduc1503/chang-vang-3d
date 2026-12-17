@@ -4,7 +4,16 @@ const deck = document.documentElement.dataset.mode === "slides",
   cam = new THREE.PerspectiveCamera(48, 1, 0.1, 350);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 document.body.prepend(renderer.domElement);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+function maxRatio() {
+  return Math.max(
+    0.8,
+    Math.min(
+      devicePixelRatio,
+      1.5,
+      Math.sqrt(1800000 / (innerWidth * innerHeight)),
+    ),
+  );
+}
 let seed = 35;
 function rand() {
   return (seed = (seed * 48271) % 2147483647) / 2147483647;

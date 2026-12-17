@@ -37,10 +37,11 @@ if (deck)
       origin.push({ p: b.position.clone(), q: b.quaternion.clone() });
   });
 function handDemo() {
-  const active = deck && page >= 1 && page <= 5;
+  const pose = deck && pages[page][6];
+  const active = !!pose;
   document.body.classList.toggle("guide", active);
   if (!active || !bones.length) return false;
-  const wave = Math.sin(clock * 2),
+  const wave = Math.sin(clock * 1.25),
     bend = 0.88 + 0.12 * Math.sin(clock * 2);
   for (let i = 0; i < bones.length; i++) {
     bones[i].position.copy(origin[i].p);
@@ -61,11 +62,17 @@ function handDemo() {
       bones[k].quaternion.copy(origin[k].q).premultiply(q);
     }
   }
-  if (page === 2 || page === 3 || page === 4) {
+  if (pose === 2 || pose === 3 || pose === 4) {
     for (const k of [11, 16, 21])
-      if (page === 2 || (page === 3 && k !== 11)) curl(k, bend);
+      if (pose === 2 || (pose === 3 && k !== 11)) curl(k, bend);
   }
-  if (page === 4) {
+  if (pose === 6) {
+    curl(21, bend);
+    const delta = bones[16].position.clone().sub(bones[4].position);
+    for (let i = 2; i <= 4; i++)
+      bones[i].position.addScaledVector(delta, (i - 1) * 0.32);
+  }
+  if (pose === 4) {
     curl(6, 0.5 + 0.09 * wave);
     const delta = bones[9].position.clone().sub(bones[4].position);
     for (let i = 2; i <= 4; i++)
@@ -77,25 +84,27 @@ function handDemo() {
   tipMarker.material.depthTest = false;
   tipMarker.renderOrder = 50;
   tipMarker.position.copy(bones[9].position);
-  tipMarker.visible = page !== 5;
-  const portrait = innerWidth < innerHeight * 0.85;
-  const aspect = innerWidth / innerHeight;
-  lens.left = -aspect;
-  lens.right = aspect;
+  tipMarker.visible = pose !== 5 && pose !== 6;
+  lens.left = -1;
+  lens.right = 1;
   lens.updateProjectionMatrix();
-  wrist.scale.setScalar(portrait ? 3.6 : 6.65);
-  wrist.position.set(
-    portrait ? 0 : aspect * 0.43 + (page === 2 ? 0.21 * wave : 0),
-    portrait ? -0.48 : -0.16,
-    0,
-  );
+  wrist.scale.setScalar(7.3);
+  wrist.position.set(pose === 2 ? 0.22 * wave : 0, -0.19, 0);
   wrist.rotation.set(
     0,
-    (page === 4 ? -2.49 : -1.35) + 0.16 * Math.sin(clock * 0.9),
+    (pose === 4 ? -2.49 : -1.35) + 0.16 * Math.sin(clock * 0.9),
     Math.PI,
     "YXZ",
   );
-  renderer.setClearColor(0x0a1629);
+  renderer.autoClear = false;
+  renderer.setViewport(1540, 685, 310, 310);
+  renderer.setScissor(1540, 685, 310, 310);
+  renderer.setScissorTest(true);
+  renderer.setClearColor(0x0a1320);
+  renderer.clear();
   renderer.render(guide, lens);
+  renderer.setScissorTest(false);
+  renderer.setViewport(0, 0, 1920, 1080);
+  renderer.autoClear = true;
   return true;
 }

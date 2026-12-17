@@ -1,11 +1,11 @@
-// Mỗi xe có kích thước va chạm riêng. Xe đi trước đổi làn khi gặp công trường.
+// Mỗi xe có kích thước va chạm riêng. Các xe giữ khoảng cách theo độ khó.
 const traffic = [],
   trafficRims = [];
 function vehicle(type, paint, width, length, axles, radius) {
   const g = new THREE.Group();
   scene.add(g);
   traffic.push(g);
-  g.userData = { type, width, length, speed: 9 };
+  g.userData = { type, width, length, ready: true, speed: 9 };
   const dark = 0x1a202a,
     chrome = 0xbcc4ca,
     glass = 0x203445;
@@ -50,60 +50,6 @@ function vehicle(type, paint, width, length, axles, radius) {
         box(g, 0x65666a, s * 1.04, y, 4.57, 0.28, 0.09, 0.05);
     }
     box(g, "#ffa128", 0, 0.86, 4.57, 2.4, 0.1, 0.04);
-  } else {
-    const pickup = type === "pickup",
-      van = type === "van",
-      compact = type === "compact";
-    const height = van ? 2.48 : pickup ? 1.85 : compact ? 1.6 : 1.45;
-    const rear = van || compact ? length * 0.5 - 0.15 : pickup ? 0.37 : 1.42;
-    const w = width / 2;
-    hull(g, paint, [
-      [-length / 2, w * 0.94, 0.84, 0.29],
-      [-1.32, w, 1.02, 0.3],
-      [1.3, w, 1.05, 0.3],
-      [length / 2, w * 0.97, 0.96, 0.3],
-    ]);
-    hull(g, glass, [
-      [-1.43, w * 0.91, 1, 0.9],
-      [-0.74, w * 0.87, height, 0.94],
-      [rear - 0.31, w * 0.9, height, 0.95],
-      [rear, w * 0.95, 1.04, 0.94],
-    ]);
-    box(
-      g,
-      paint,
-      0,
-      height,
-      (rear - 1.05) / 2,
-      width * 0.82,
-      0.08,
-      rear + 0.54,
-    );
-    for (const s of [-1, 1]) {
-      box(
-        g,
-        paint,
-        s * w * 0.84,
-        (height + 1) / 2,
-        -0.04,
-        0.09,
-        height - 1,
-        0.095,
-      );
-      box(g, paint, s * w, 1.15, -0.88, 0.24, 0.12, 0.18);
-      if (pickup) box(g, paint, s * w * 0.93, 1.14, 1.45, 0.14, 0.34, 2.08);
-    }
-    if (pickup) {
-      box(g, dark, 0, 1.065, 1.39, width * 0.86, 0.04, 1.95);
-      box(g, paint, 0, 1.12, 2.43, width, 0.37, 0.16);
-    }
-    if (van) {
-      box(g, paint, 0, 1.64, 1.33, width * 0.97, 1.57, 2.47);
-      for (const s of [-1, 1])
-        box(g, glass, s * 0.47, 1.89, 2.575, 0.84, 0.8, 0.05);
-    }
-    if (type === "taxi")
-      box(g, "#ffce45", 0, height + 0.15, 0, 0.68, 0.24, 0.28);
   }
   const end = length / 2 + 0.025;
   box(g, dark, 0, 0.41, end, width, 0.16, 0.09);
@@ -114,92 +60,77 @@ function vehicle(type, paint, width, length, axles, radius) {
   box(g, "#f8eabb", 0, 0.59, end, 0.47, 0.125, 0.1);
   return g;
 }
-vehicle("truck", 0xce3521, 2.5, 9, [-3.3, 2.05, 3.36], 0.5);
-vehicle("compact", 0x11aab5, 1.8, 3.7, [-1.22, 1.2], 0.345);
-vehicle("pickup", 0xb93927, 2.1, 5, [-1.64, 1.61], 0.43);
-vehicle("taxi", 0xffb019, 1.92, 4.5, [-1.45, 1.47], 0.36);
-vehicle("van", 0xecebe4, 2.05, 5.2, [-1.72, 1.71], 0.41);
-vehicle("sedan", 0x4769be, 1.92, 4.54, [-1.48, 1.45], 0.36);
-const works = new THREE.Group();
-scene.add(works);
-traffic.push(works);
-works.userData = { type: "works", width: 3.05, length: 1.45, speed: 0 };
-for (const s of [-1, 1]) {
-  box(works, 0x30303a, s * 0.81, 0.1, 0, 0.46, 0.2, 0.7);
-  box(works, 0xdddddc, s * 0.81, 0.66, 0, 0.12, 1.18, 0.12);
-  box(works, "#ffc328", s * 0.81, 1.42, 0, 0.2, 0.24, 0.2);
-  box(works, 0x242323, s * 1.29, 0.05, 0.41, 0.51, 0.1, 0.51);
-  part(
-    works,
-    new THREE.ConeGeometry(0.24, 0.86, 16),
-    "#ff5315",
-    s * 1.29,
-    0.48,
-    0.41,
-  );
-  part(
-    works,
-    new THREE.CylinderGeometry(0.107, 0.152, 0.15, 16),
-    "#fffde8",
-    s * 1.29,
-    0.46,
-    0.41,
-  );
+function roadCar(type, paint, width, length) {
+  const g = new THREE.Group();
+  g.userData = { type, paint, width, length, speed: 9, ready: false };
+  scene.add(g);
+  traffic.push(g);
 }
-box(works, "#fff8de", 0, 0.91, 0, 2.3, 0.6, 0.16);
-for (let i = -2; i <= 2; i++)
-  box(works, "#fd4213", i * 0.44, 0.91, 0.094, 0.23, 0.59, 0.03).rotation.z =
-    -0.42;
+roadCar("m5", 0x1467b7, 1.99, 4.96);
+roadCar("italia", 0xffbb12, 1.94, 4.54);
+vehicle("truck", 0xce3521, 2.5, 9, [-3.3, 2.05, 3.36], 0.5);
+roadCar("aventador", 0x91ce21, 2.03, 4.83);
+roadCar("m5", 0xe9e9ea, 1.99, 4.96);
+roadCar("italia", 0xb6111b, 1.94, 4.54);
+// Rơ-moóc có ba trục sau và hai cửa khóa dọc.
+const semi = vehicle(
+  "container",
+  0x163d61,
+  2.52,
+  15,
+  [-6.3, -3.65, -2.72, 4.6, 5.53, 6.46],
+  0.46,
+);
+for (const child of [...semi.children]) if (!child.isGroup) semi.remove(child);
+box(semi, 0x222632, 0, 0.57, 0, 2.32, 0.29, 14.85);
+box(semi, 0xc6cbd4, 0, 1.88, -6.05, 2.43, 2.62, 2.7);
+box(semi, 0x172435, 0, 2.41, -6.25, 2.46, 0.92, 2.4);
+box(semi, 0xe0e2e2, 0, 3.25, -6, 2.46, 0.5, 2.65);
+box(semi, 0x163e59, 0, 2.32, 1.46, 2.5, 2.83, 12.02);
+for (const side of [-1, 1]) {
+  for (let i = 0; i < 36; i++)
+    box(semi, 0x235a77, side * 1.25, 2.32, -4.37 + i * 0.33, 0.045, 2.7, 0.13);
+  for (let i = 0; i < 6; i++)
+    box(
+      semi,
+      0x20506a,
+      side * (0.14 + i * 0.192),
+      2.3,
+      7.488,
+      0.12,
+      2.63,
+      0.045,
+    );
+  for (const x of [0.23, 0.93])
+    box(semi, 0xcad1d7, side * x, 2.31, 7.54, 0.045, 2.68, 0.07);
+  for (const y of [1.22, 2.25, 3.34])
+    box(semi, 0xb9c4cd, side * 1.13, y, 7.545, 0.23, 0.082, 0.075);
+  box(semi, "#ff3021", side * 0.94, 0.55, 7.51, 0.45, 0.15, 0.025);
+  box(semi, "#ffc84a", side * 1.18, 2.3, 7.53, 0.025, 2.75, 0.03);
+}
+for (const y of [0.93, 3.69])
+  box(semi, "#ffd779", 0, y, 7.54, 2.42, 0.046, 0.04);
+box(semi, 0xb2bbbd, 0, 0.32, 7.47, 2.48, 0.15, 0.11);
+box(semi, "#fff7c0", 0, 0.55, 7.53, 0.53, 0.16, 0.04);
+// Giữ khoảng cách dọc giữa các xe để luôn có lối chuyển làn.
+roadCar("m5", 0x81858f, 1.99, 4.96);
+roadCar("italia", 0xff6433, 1.94, 4.54);
 function prepareFleet() {
-  traffic.forEach((o, i) => {
-    Object.assign(o.userData, {
-      lane: [0, 4.2, -4.2, 4.2, 0, -4.2, 4.2][i],
-      ahead: i === 6 ? 145 : 48 + i * spacing(),
+  const lanes = [4.2, -4.2, 0, 4.2, 0, -4.2, 4.2, 0, -4.2];
+  traffic.forEach((vehicle, i) => {
+    Object.assign(vehicle.userData, {
+      lane: lanes[i],
+      ahead: 24 + i * spacing(),
+      hit: false,
       done: false,
-      targetLane: null,
     });
-    o.visible = true;
+    vehicle.visible = vehicle.userData.ahead < 135;
   });
 }
 function recycle(o) {
   const t = o.userData;
-  if (t.type === "works") {
-    t.ahead += barrierGap();
-    const lanes = [4.2, -4.2, 0];
-    const first = Math.floor(rand() * 3);
-    t.lane = [0, 1, 2]
-      .map((i) => lanes[(first + i) % 3])
-      .find(
-        (lane) =>
-          !traffic.some(
-            (v) =>
-              v !== works &&
-              Math.abs(t.ahead - v.userData.ahead) < 42 &&
-              v.userData.lane === lane,
-          ),
-      );
-  } else {
-    t.ahead += 6 * spacing();
-    t.targetLane = null;
-    t.lane = (Math.floor(rand() * 3) - 1) * 4.2;
-  }
-  t.done = false;
-  o.visible = true;
-}
-
-// Bắt đầu chuyển làn trước rào chắn và giới hạn tốc độ dịch ngang.
-function keepClear(dt) {
-  const barrier = works.userData;
-  for (const vehicle of traffic) {
-    const t = vehicle.userData;
-    if (!t.speed) continue;
-    const gap = barrier.ahead - t.ahead;
-    if (t.lane === barrier.lane && gap > 0 && gap < 38)
-      t.targetLane = t.lane === 0 ? 4.2 : 0;
-    if (t.targetLane !== null) {
-      const diff = t.targetLane - t.lane;
-      t.lane += Math.sign(diff) * Math.min(Math.abs(diff), dt * 2.8);
-      if (t.lane === t.targetLane) t.targetLane = null;
-    }
-  }
+  t.ahead += traffic.length * spacing();
+  t.lane = (Math.floor(rand() * 3) - 1) * 4.2;
+  t.hit = t.done = false;
+  o.visible = t.ahead < 135 && t.ready;
 }
