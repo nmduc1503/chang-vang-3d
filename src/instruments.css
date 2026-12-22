@@ -1,0 +1,296 @@
+/* Chừa khoảng trống giữa màn hình cho đường đua và gương. */
+#instruments, #tune { display: none }
+body.lobby:not(.editing) #tune {
+  display: block;
+  white-space: nowrap;
+  border-radius: 6px;
+  font: 650 13px Exo;
+  padding: 9px 13px;
+  color: #ffe06a;
+  border: 1px solid #ffda476b;
+  background: #121925eb;
+}
+body.drive {
+  --gutter: clamp(16px,2.6vw,68px);
+  --edge: clamp(14px,3.7vh,56px);
+  --unit: clamp(14px,1.1vw,22px);
+  --hud: linear-gradient(112deg, #0b1120f7, #111929e8);
+  --accent: #ffda35;
+}
+.drive #instruments {
+  display: block;
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  font: 640 var(--unit)/1.25 Exo,Body,sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+#mission, #totals {
+  position: absolute;
+  top: var(--edge);
+  display: flex;
+  align-items: stretch;
+  background: var(--hud);
+  border: 1px solid #c3dafe32;
+  border-radius: .55em;
+  box-shadow: 0 .3em 1.4em #04061040;
+}
+#mission { left: var(--gutter); overflow: hidden }
+#totals { right: var(--gutter) }
+#mission > div, #totals > div { padding: .8em 1.25em }
+#mission .routeBox { width: 17em }
+.stageName, .caption, #quota, #caller { color: #d2deed; font-size: .94em; font-weight: 710 }
+.stageName, .caption, #caller { text-transform: uppercase; letter-spacing: .065em }
+.stageName { display: flex; align-items: center; gap: .65em; color: var(--accent) }
+#raceLevel {
+  display: inline-block;
+  padding: .09em .52em;
+  background: var(--accent);
+  color: #101522;
+  font: 870 1.12em/1.25 Exo;
+  transform: skew(-9deg);
+}
+.line { margin: .18em 0 .35em; display: flex; justify-content: space-between; align-items: baseline }
+#mission strong, #totals strong { font-size: 1.87em; font-weight: 800; letter-spacing: -.025em }
+.line #distance { font-size: 1.55em }
+#percent { color: var(--accent); font-size: 1.16em }
+#journey {
+  position: relative;
+  margin-right: 1.25em;
+  height: .44em;
+  background: #536076;
+  border-radius: .15em;
+}
+#bar { display: block; height: 100%; background: var(--accent); transform-origin: left }
+#journey::after {
+  position: absolute; content: ""; width: .93em; height: .72em; left: calc(100% + .3em); bottom: 0;
+  background: repeating-conic-gradient(white 0 25%,#101722 0 50%) 0 0/.46em .36em;
+  border-left: .12em solid white;
+}
+#targetBox, #totals > div + div { border-left: 1px solid #8496b452; min-width: 8.5em }
+#targetBox.complete :is(strong,#quota) { color: #72ffce }
+#targetBox.behind #quota, #timer.late strong { color: #ff967f }
+#timer { min-width: 9em }
+#totals strong, #targetBox strong { display: block; margin-top: .06em; white-space: nowrap }
+body.drive header {
+  top: calc(var(--edge) + 5.9em);
+  left: auto; right: var(--gutter); gap: .4em;
+  font-size: var(--unit);
+  flex-wrap: nowrap;
+  padding: 0;
+  z-index: 3;
+}
+body.drive header :is(#radio,#music,#sound,#screen) { display: none }
+body.drive header :is(#look,#flashRace,#pause) {
+  position: static;
+  display: block;
+  white-space: nowrap;
+  margin: 0;
+  height: auto;
+  width: auto !important;
+  font-size: .92em !important;
+  padding: .52em .8em !important;
+  min-height: 2.6em;
+  background: #0c1525df !important;
+}
+body.drive #pause::before { content: "Ⅱ "; color: var(--accent) }
+body.drive #monitor { top: calc(var(--edge) + 9.6 * var(--unit)); width: min(16vw,200px) }
+body.drive footer {
+  bottom: var(--edge); left: var(--gutter); right: var(--gutter);
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+body.drive #speed { position: static; font-size: clamp(46px,5.4vw,112px) }
+body.drive #note::after { margin-inline: 3px }
+body.drive #note { display: block; min-width: 10em; white-space: pre; text-align: right }
+body.drive #shade { background: linear-gradient(#0a0f253b,transparent 30%,transparent 73%,#070a1eab) }
+#feedback, #transmission, #proximity, .flank {
+  position: absolute;
+  background: var(--hud);
+  border-radius: .42em;
+  padding: .58em .95em;
+  box-shadow: 0 3px 20px #05091340;
+}
+#feedback {
+  bottom: calc(var(--edge) + clamp(50px,6vw,120px)); left: var(--gutter);
+  color: #78ffd1; font-weight: 780; font-size: 1.24em;
+  border-left: .25em solid currentColor;
+}
+#feedback:empty { display: none }
+#feedback.hit { color: #ffa895; background: #381520f5 }
+#transmission {
+  top: calc(var(--edge) + 7.15em);
+  left: var(--gutter);
+  max-width: 23em;
+  line-height: 1.4;
+  font-size: 1.08em;
+  font-weight: 540;
+  border-left: .2em solid #ffd444;
+}
+#caller { display: block; color: var(--accent); font-size: .78em; margin-bottom: .22em }
+#caller::before {
+  content: ""; display: inline-block; width: 1.35em; height: .9em; margin-right: .6em;
+  background: currentColor;
+  clip-path: polygon(0 33%,12% 33%,12% 72%,23% 72%,23% 15%,35% 15%,35% 88%,45% 88%,45% 0,57% 0,57% 100%,68% 100%,68% 23%,80% 23%,80% 76%,90% 76%,90% 36%,100% 36%,100% 68%,0 68%);
+}
+#proximity {
+  display: flex; align-items: center; gap: .45em; top: 19%; left: 50%;
+  transform: translateX(-50%); font-size: 1.25em; font-weight: 800;
+  background: #ffdb4a; color: #211909; white-space: nowrap;
+}
+#proximity.urgent { color: #fff; background: #bd3024; border: 2px solid #ffdfcb }
+.flank { top: 52%; font-size: 1.2em; color: #ffdb58; font-weight: 780; text-transform: uppercase }
+#nearLeft { left: var(--gutter); border-left: .3em solid }
+#nearRight { right: var(--gutter); border-right: .3em solid }
+#impact { position: absolute; inset: 0; box-shadow: inset 0 0 12vh 2vh #ff421dba }
+#tuning {
+  width: min(420px,92vw); max-height: 92dvh;
+  border: 1px solid #506075; border-top: 4px solid #ffd338;
+  border-radius: 9px; background: #101a2a; color: #fff;
+  padding: clamp(18px,3vh,32px);
+  font: 600 16px/1.45 Exo,Body,sans-serif;
+}
+#tuning::backdrop { background: #040810aa }
+#tuning h2 { margin: .1em 0 .55em; font-size: 1.9em }
+#tuning label, #tuning form > div { display: flex; align-items: center; justify-content: space-between; margin: .6em 0 .2em }
+#tuning output { color: #ffdc53; font-variant-numeric: tabular-nums }
+#tuning input { accent-color: #ffd339; margin: 0; cursor: pointer }
+#tuning input[type=range] { width: 100%; height: 26px }
+#tuning label[for=calm] { justify-content: start; gap: .65em }
+#calm { width: 19px; height: 19px }
+#tuning select, #tuning button, #pauseTune {
+  padding: .5em .85em; border-radius: 5px; font: inherit; color: white;
+  background: #20304a; border: 1px solid #536582;
+}
+#tuning #doneTune { background: #ffda33; color: #131725; padding-inline: 2em; font-weight: 800 }
+#tuning p { font-size: .88em; color: #c3d1e5; margin-bottom: 1.1em }
+body.pausedRace #pauseTune { margin-bottom: 1em; color: #ffe178 }
+#detail .memory, #detail .hintResult { margin: 0 0 1.2em; line-height: 1.48 }
+#detail .hintResult { font-size: 1em; color: #ffce9a }
+body:not(.deck) :focus-visible { outline: 3px solid #62e3ff; outline-offset: 3px }
+
+@media (max-width: 1050px), (max-height: 570px) {
+  body.drive { --unit: 12px; --gutter: 14px; --edge: 12px }
+  #transmission { max-width: min(24em,34vw); font-size: 1.07em }
+  #proximity { top: 23% }
+  body.lobby #settings button { padding-inline: .52em }
+}
+@media (max-width: 900px) {
+  body.lobby #radio { display: none }
+  body.lobby #panel { width: min(92%, 390px) }
+  body:not(.lobby,.deck,.drive) header #radio { display: none }
+}
+@media (max-width: 750px), (pointer: coarse) {
+  body.drive footer #pad {
+    display: flex; position: absolute; bottom: 0; left: 0; right: 0;
+    gap: .35em;
+  }
+  body.drive #pad button {
+    margin: 0; width: clamp(44px,14vw,60px); height: clamp(44px,14vw,60px);
+    border-radius: 24%; background: #0a1427cc; font-size: 13px; padding: 0;
+  }
+  body.drive #pad button:active { background: #fbcc27; color: #131724 }
+  body.drive #pad button:nth-child(3) { margin-left: auto }
+  body.drive footer { padding-bottom: 66px }
+  body.drive #feedback { bottom: calc(var(--edge) + 126px) }
+}
+@media (max-width: 660px) {
+  body.drive { --unit: clamp(11px, 2.95vw, 13px); --gutter: 2.7vw }
+  #mission { right: calc(var(--gutter) + 24vw) }
+  #mission .routeBox { flex: 1; min-width: 0; width: auto }
+  #mission > div, #totals > div { padding: .65em .74em }
+  #targetBox { min-width: 6.6em }
+  #totals { width: 23vw; display: block }
+  #timer, #totals > div + div { min-width: 0; border: none }
+  #totals > div { padding: .22em .57em }
+  #totals strong { font-size: 1.37em; line-height: 1.07; margin: 0 }
+  .flank { max-width: 6em; text-align: center; padding: .6em .45em; font-size: 1em }
+  .stageName { font-size: .93em; letter-spacing: .02em; gap: .36em; white-space: nowrap }
+  #mission strong { font-size: 1.58em }
+  #mission #distance { font-size: 1.46em }
+  #percent { font-size: 1em }
+  body.drive header { top: calc(var(--edge) + 6.7em) }
+  body.drive header :is(#pause,#flashRace,#look) { font-size: 1em !important; min-height: 32px }
+  body.drive #transmission {
+    top: calc(var(--edge) + 9.3em); max-width: 78vw;
+    font-size: 1.12em; padding: .5em .7em;
+  }
+  #caller { display: inline; margin-right: .65em }
+  body.drive #proximity { top: 29%; font-size: 1.3em }
+  #transmission:not([hidden]) { max-width: 92vw }
+  body.drive #note { min-width: 8em; font-size: 13px }
+  body.drive #speed { font-size: 36px }
+  body.drive #monitor { top: 27%; width: 26vw }
+  body.lobby header, body:not(.deck,.drive) header { flex-wrap: wrap; gap: 5px; top: 1.7%; left: 4%; right: 4% }
+  body.lobby:not(.editing) #tune { font-size: 12px; padding: .45em .64em }
+  body.lobby #logo, body:not(.deck,.drive) #logo { width: 100%; text-align: left; font-size: 16px }
+  body.lobby #screen { margin-left: auto }
+  body.lobby #spec { top: max(83px,11vh) }
+  body.lobby #panel { left: 4%; bottom: 13%; width: 92% }
+  body.lobby #settings div { flex-wrap: wrap; margin-right: 0; gap: 4px }
+  body.lobby #settings button { padding: .45em .5em; font-size: 12px }
+  body.lobby #settings label { width: 38px; font-size: 10px }
+  body.lobby #orbit { bottom: 7%; left: 4%; right: auto }
+  body.lobby footer { bottom: 1%; gap: 0; justify-content: start }
+  body.pausedRace #panel { top: 14%; max-height: 75vh; transform: none }
+}
+@media (max-height: 540px) and (min-width: 661px) {
+  body.drive { --unit: 11px; --edge: 8px }
+  #mission > div, #totals > div { padding: .55em .82em }
+  body.drive header { top: calc(var(--edge) + 5.25em) }
+  #proximity { top: 7%; font-size: 1.2em }
+  #transmission { top: calc(var(--edge) + 6.1em) }
+  body.drive #speed { font-size: 36px }
+  body.drive #feedback { bottom: calc(var(--edge) + 52px) }
+  body.drive #pad button { width: 44px; height: 44px }
+  body.drive footer { padding-bottom: 0 }
+  @media (pointer: coarse), (max-width: 750px) {
+    body.drive footer { padding-bottom: 48px }
+    body.drive #feedback { bottom: calc(var(--edge) + 90px) }
+    body.drive header :is(#look,#flashRace,#pause) { min-height: 34px }
+  }
+  body.lobby #panel { bottom: 12%; max-height: 49vh; overflow: auto }
+  body.lobby #orbit { bottom: 4%; right: 2% }
+  body.lobby footer { bottom: 0; width: fit-content }
+  body.lobby #dragHint { display: none }
+}
+@media (max-width: 370px) {
+  .line { font-size: .87em }
+  #mission > div { padding-inline: .52em }
+  #mission .stageName { font-size: .82em }
+  body.lobby #settings button { min-width: 28px; padding-inline: .32em }
+}
+@media (min-width: 661px) and (max-width: 940px) {
+  #transmission { max-width: 31vw }
+  #proximity { font-size: 1.12em }
+}
+@media (max-width: 750px) and (min-width: 661px) and (min-height: 541px) {
+  #proximity { top: 30% }
+}
+
+@media (min-width: 661px) and (max-width: 760px) and (max-height: 540px) {
+  #proximity { left: 55%; font-size: 1.04em }
+}
+@media (max-width: 660px) and (max-height: 540px) {
+  #proximity { top: 34% }
+  body.drive #transmission { top: 33%; max-width: 50vw; font-size: 1em }
+  body.drive #feedback { bottom: 108px; font-size: 1em }
+}
+
+/* Chừa vùng cử chỉ hệ thống ở mép dưới. */
+body.drive footer { bottom: max(var(--edge), env(safe-area-inset-bottom)) }
+/* Chỉ làm nhòe mép ngoài khi vượt 151 km/h. Vùng quan sát chính vẫn sắc nét. */
+.drive #shade::after {
+ content:""; position:absolute; inset:0; pointer-events:none;
+ background:radial-gradient(ellipse at 50% 48%,transparent 46%,#10142755 92%);
+ opacity:var(--rush,0);
+}
+@media (min-width:960px) and (prefers-reduced-motion:no-preference){
+ .drive #shade::after {
+  backdrop-filter:blur(1.65px);
+  mask-image:linear-gradient(to right,#000,transparent 16%,transparent 84%,#000);
+ }
+}
+
+body.drive header :is(#look,#flashRace,#pause) {display:none!important}

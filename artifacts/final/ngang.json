@@ -1,0 +1,63 @@
+{
+  "mode": "mobile",
+  "state": "ngang",
+  "report": "artifacts/final/ngang.json",
+  "requestedState": "ngang",
+  "appliedState": "ngang",
+  "runId": "final",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "w": 844,
+      "h": 390,
+      "colorEntropyBits": 6.681160614230244,
+      "glError": 0,
+      "level": 5,
+      "mode": "race",
+      "car": "Aventador",
+      "viewIndex": 0,
+      "dist": 47.68259364999996,
+      "boost": false,
+      "jetPower": 0,
+      "jetMix": 0,
+      "steering": 0.000011013127927804039,
+      "fov": 55.39679038450845,
+      "braking": false,
+      "brakeIntensity": 2,
+      "activeMaterials": 232,
+      "frame": 1421,
+      "calls": 436,
+      "triangles": 676979,
+      "points": 0,
+      "lines": 0,
+      "geometries": 569,
+      "textures": 178,
+      "sizes": [
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ],
+        [
+          44,
+          44
+        ]
+      ]
+    }
+  },
+  "screenshotPath": "artifacts/final/ngang.jpg",
+  "consoleErrors": [],
+  "pageErrors": [],
+  "network": []
+}

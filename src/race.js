@@ -12,7 +12,6 @@ function score() {
 }
 function update(dt) {
   time += dt;
-  flash -= dt;
   boost =
     (keys.has("Shift") || gesture === "Nitro") &&
     nitro > 0 &&
@@ -33,6 +32,7 @@ function update(dt) {
         : keys.has("ArrowUp") || gesture === "Tăng ga"
           ? 50
           : 27;
+  const previous=velocity;
   velocity +=
     Math.sign(target - velocity) *
     Math.min(Math.abs(target - velocity), dt * (boost ? 30 : 19));
@@ -43,14 +43,21 @@ function update(dt) {
     (handReady && gesture !== "Phanh" && gesture !== "Đổi góc"
       ? THREE.MathUtils.clamp((handX - player.position.x) * 0.75, -1, 1)
       : 0);
-  steering += (desired - steering) * (1 - Math.exp(-dt * 13));
-  player.position.x = THREE.MathUtils.clamp(
-    player.position.x + steering * dt * 9,
-    -4.95,
-    4.95,
-  );
-  player.rotation.y = -steering * (viewIndex === 1 ? 0.046 : 0.13);
-  player.rotation.z = -steering * (viewIndex === 1 ? 0.012 : 0.048);
+  // Lọc góc lái và vận tốc ngang riêng để mô phỏng độ bám theo tốc độ.
+  const fast=THREE.MathUtils.smoothstep(velocity,30,65);
+  steering+=(desired-steering)*(1-Math.exp(-dt*19));
+  const grip=(9.45-1.3*fast)*tuning.sensitivity/100;
+  sideSpeed+=(steering*grip-sideSpeed)*(1-Math.exp(-dt*(18-6*fast)));
+  recoil*=Math.exp(-dt*6);
+  player.position.x=THREE.MathUtils.clamp(player.position.x+(sideSpeed+recoil)*dt,-4.95,4.95);
+  const calm=tuning.calm||viewIndex===1;
+  const yaw=-Math.atan2(sideSpeed,Math.max(28,velocity))*(calm?.23:.68);
+  player.rotation.y+=(yaw-player.rotation.y)*(1-Math.exp(-dt*18));
+  const lean=(steering-sideSpeed/grip)*.045+steering*.015;
+  player.rotation.z+=((calm?.38:1)*lean-player.rotation.z)*(1-Math.exp(-dt*14));
+  const load=dt ? (velocity-previous)/dt : 0;
+  pitch+=((calm?0:load*.00047-impactTime*.067)-pitch)*(1-Math.exp(-dt*11));
+  player.rotation.x=pitch;
 
   for (const o of traffic) {
     const t = o.userData;
@@ -58,44 +65,36 @@ function update(dt) {
       o.visible = false;
       continue;
     }
+    flow(o,dt);
     t.ahead -= (velocity - t.speed) * dt;
-    if (!t.done) o.visible = t.ahead < 135;
-    if (t.ahead < -9) o.visible = viewIndex === 1 && !t.hit;
+    o.visible = t.ahead < 135 && (t.ahead >= -9 || viewIndex === 1 || !t.done);
     const reach = 2.32 + t.length / 2;
 
-    if (
-      !t.done &&
-      Math.abs(t.ahead) < reach &&
-      Math.abs(player.position.x - t.lane) < 0.98 + t.width / 2
-    ) {
-      t.hit = t.done = true;
-      velocity = 14;
-      hits++;
-      flash = 0.78;
-      by("status").textContent = "−150";
-      o.visible = false;
+    if (!t.done && Math.abs(t.ahead)<reach &&
+      Math.abs(player.position.x-t.lane)<.98+t.width/2) collision(t,reach);
+    if (t.hit && Math.abs(t.ahead)<reach && Math.abs(player.position.x-t.lane)<.98+t.width/2) {
+      const side=t.push;
+      const gap=.98+t.width/2+.015;
+      if (t.ahead >= reach-.8) {
+        t.ahead=reach+.01;
+        velocity=Math.min(velocity,t.speed);
+      } else {
+        player.position.x=THREE.MathUtils.clamp(t.lane+side*gap,-4.95,4.95);
+        t.lane=player.position.x-side*gap;
+      }
     }
     if (!t.done && t.ahead < -reach) {
       t.done = true;
       passed++;
-      flash = 0.62;
-      by("status").textContent = "+100";
+      raceEvent(false);
+      sound?.pass(t.lane - player.position.x);
     }
     if (t.ahead < -52) recycle(o);
+    if (!o.visible) continue;
+    trafficDetail(o, t.ahead);
     o.position.set(center(t.ahead) + t.lane, 0, -t.ahead);
-    o.rotation.y = -Math.atan(center(t.ahead + 1) - center(t.ahead));
+    o.rotation.y = t.yaw-Math.atan(center(t.ahead + 1) - center(t.ahead));
   }
-  if (flash <= 0) by("status").textContent = "";
-  by("raceLevel").textContent = "M" + level;
-  by("remaining").textContent =
-    Math.max(0, limits[level - 1] - time).toFixed(1) + " s";
-  by("overtakes").textContent = passed + "/" + goals[level - 1];
-  by("points").textContent = score();
-  by("distance").textContent = Math.floor(dist) + " m";
-  by("speed").textContent = Math.round(velocity * 3.6);
-  by("note").textContent = "NITRO   " + Math.floor(nitro) + "%";
-  by("note").style.setProperty("--fill", nitro + "%");
-  by("bar").style.width = (100 * dist) / finishLine() + "%";
-  by("pad").lastElementChild.textContent = "N " + Math.floor(nitro);
+  drawInstruments(dt);
   if (dist === finishLine()) finishRace();
 }

@@ -1,0 +1,63 @@
+{
+  "mode": "desktop",
+  "state": "nitro",
+  "report": "artifacts/final/nitro.json",
+  "requestedState": "nitro",
+  "appliedState": "nitro",
+  "runId": "final",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "w": 1280,
+      "h": 720,
+      "colorEntropyBits": 7.001214057683918,
+      "glError": 0,
+      "level": 1,
+      "mode": "race",
+      "car": "Aventador",
+      "viewIndex": 0,
+      "dist": 24.318195329999988,
+      "boost": true,
+      "jetPower": 0.9991511834118253,
+      "jetMix": 0.9971646786577798,
+      "steering": 0,
+      "fov": 64.2309434963194,
+      "braking": false,
+      "brakeIntensity": 1.5054161091419673,
+      "activeMaterials": 230,
+      "frame": 323,
+      "calls": 484,
+      "triangles": 350529,
+      "points": 0,
+      "lines": 0,
+      "geometries": 554,
+      "textures": 169,
+      "sizes": [
+        [
+          60,
+          60
+        ],
+        [
+          60,
+          60
+        ],
+        [
+          60,
+          60
+        ],
+        [
+          60,
+          60
+        ],
+        [
+          60,
+          60
+        ]
+      ]
+    }
+  },
+  "screenshotPath": "artifacts/final/nitro.jpg",
+  "consoleErrors": [],
+  "pageErrors": [],
+  "network": []
+}

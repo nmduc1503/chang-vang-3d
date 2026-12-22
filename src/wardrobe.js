@@ -20,9 +20,10 @@ canvas.addEventListener(
     e.preventDefault();
     wardrobeZoom = THREE.MathUtils.clamp(
       wardrobeZoom + e.deltaY * 0.0008,
-      0.45,
+      0.32,
       1.12,
     );
+    by("zoomFit").textContent = wardrobeZoom < .61 ? "Toàn thân" : "Cận mặt";
   },
   { passive: false },
 );
@@ -235,18 +236,28 @@ function stylePilot(m) {
       new THREE.SphereGeometry(1, 32, 16),
       new THREE.MeshStandardMaterial({ color: 0x162334 }),
     );
-    accessories.add(crown, bun, bill);
+    const trim = new THREE.Mesh(
+      new THREE.TorusGeometry(1,.022,7,48),
+      new THREE.MeshStandardMaterial({roughness:.78}),
+    );
+    trim.rotation.x = Math.PI/2;
+    trim.scale.set(.109,.135,.112);
+    accessories.add(crown, bun, bill, trim);
   }
   const acc = m.userData.style;
-  const [crown, bun, bill] = acc.children;
+  const [crown, bun, bill, trim] = acc.children;
   const cap = profile.hairdo === "cap";
-  crown.material.color.set(cap ? "#1a2b3b" : profile.hair);
+  const teamCap = cap && racingFits.includes(profile.outfit);
+  crown.material.color.set(cap ? (teamCap ? profile.shirt : "#1a2b3b") : profile.hair);
+  trim.visible = cap;
+  trim.material.color.set(teamCap ? profile.accent : "#8c9aa9");
   crown.scale.set(
     cap ? 0.112 : 0.102,
     cap ? 0.113 : 0.104,
     cap ? 0.139 : 0.127,
   );
   crown.position.set(0, 0.839, profile.sex === "female" ? 0.012 : -0.013);
+  trim.position.set(0,.870,crown.position.z);
   bun.position.set(0, 0.94, 0.087);
   bun.scale.set(0.071, 0.07, 0.076);
   bill.position.set(0, 0.867, -0.134);
@@ -264,3 +275,78 @@ function stylePilot(m) {
     profile.outfit,
   );
 }
+
+// Trải hoạ tiết trong hệ toạ độ của vải trước khi xương làm cong tay áo.
+// Một biến thể shader cho cả ba bộ, đổi màu và bố cục qua uniform.
+function preparePilotFabric(group) {
+  const cloth = group.userData.cloth = {
+    accent: { value: new THREE.Color(profile.accent) },
+    design: { value: 0 },
+  };
+  group.traverse(mesh => {
+    if (!mesh.isSkinnedMesh || !/^Top_(shirt|tee)$/.test(mesh.name)) return;
+    const geo = mesh.geometry;
+    geo.computeBoundingBox();
+    const {min,max} = geo.boundingBox;
+    const cut = new THREE.Vector2(min.y, 1 / (max.y - min.y));
+    mesh.material.roughness = .82;
+    mesh.material.metalness = 0;
+    mesh.material.onBeforeCompile = shader => {
+      shader.uniforms.jerseyCut = { value: cut };
+      shader.uniforms.jerseyDesign = cloth.design;
+      shader.uniforms.jerseyAccent = cloth.accent;
+      shader.vertexShader = "varying vec3 vGarment; uniform vec2 jerseyCut;\n" +
+        shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+          vGarment = vec3(position.x, (position.y-jerseyCut.x)*jerseyCut.y, position.z);
+        `);
+      shader.fragmentShader = `varying vec3 vGarment;
+        uniform float jerseyDesign;
+        uniform vec3 jerseyAccent;
+        float ribbonMask(float d,float w,float aa) {
+          return 1. - smoothstep(w-aa,w+aa,abs(d));
+        }
+        ` + shader.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+        if (jerseyDesign > .5) {
+          float x = vGarment.x;
+          float y = vGarment.y;
+          float aa = clamp(fwidth(y)*.55,.002,.02);
+          vec3 baseFabric = diffuseColor.rgb;
+          float shade = mix(.55,1.,clamp(dot(baseFabric,vec3(.31,.58,.11))*3.,0.,1.));
+          vec3 threadColor = jerseyAccent * shade;
+          vec3 charcoal = vec3(.014,.019,.029) + baseFabric * .075;
+          float piping;
+          if (jerseyDesign < 1.5) {
+            float seam = abs(x)-.136+.023*cos(4.9*y);
+            float flap = smoothstep(-aa,aa,seam);
+            diffuseColor.rgb = mix(baseFabric, charcoal, flap*.84);
+            piping = ribbonMask(seam,.007,aa*.45);
+            piping += ribbonMask(y-.78,.018,aa);
+            piping += ribbonMask(y-.725,.006,aa);
+            if(vGarment.z > .02 && y < .88)
+              diffuseColor.rgb = mix(diffuseColor.rgb,charcoal,ribbonMask(x,.005,aa*.5));
+          } else if (jerseyDesign < 2.5) {
+            float diagonal = y - .59 + .62*x;
+            diffuseColor.rgb = mix(baseFabric,charcoal,.82 * (1. - smoothstep(-.12,-.11,diagonal)));
+            piping = ribbonMask(diagonal,.057,aa) + ribbonMask(diagonal+.087,.01,aa);
+          } else {
+            float belt = ribbonMask(y-.645,.108,aa);
+            float tile = mod(floor(x*25.)+floor((y-.645)*14.),2.);
+            float visibleTiles = 1. - smoothstep(.009,.026,aa);
+            diffuseColor.rgb = mix(baseFabric,mix(charcoal,vec3(.84),tile),belt*visibleTiles*.91);
+            piping = ribbonMask(abs(y-.645)-.125,.009,aa);
+          }
+          diffuseColor.rgb = mix(diffuseColor.rgb,threadColor,min(piping,1.));
+          // Đường gân mảnh ở cổ và gấu áo.
+          float hem = ribbonMask(y-.034,.012,aa) + ribbonMask(y-.966,.018,aa);
+          diffuseColor.rgb *= 1. - .28*min(1.,hem);
+        }
+        `);
+    };
+  });
+}
+by("zoomFit").onclick = () => {
+  autoSpin = false;
+  portraitYaw = 0;
+  wardrobeZoom = wardrobeZoom < .61 ? 1 : .32;
+  by("zoomFit").textContent = wardrobeZoom < .61 ? "Toàn thân" : "Cận mặt";
+};

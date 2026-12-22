@@ -1,0 +1,23 @@
+[
+  'menu',
+  'ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)',
+  [
+    true, true, true,
+    true, true, true,
+    true, true, true
+  ],
+  0
+]
+live {
+  mode: 'end',
+  dist: 4000,
+  hits: 13,
+  time: 102.35980000000755,
+  passed: 100,
+  score: 12120,
+  result: 'Vô địch!',
+  frames: 5353,
+  fps: 60.00246600831718,
+  p95: 16.70000000001164,
+  pixelRatio: 1
+}

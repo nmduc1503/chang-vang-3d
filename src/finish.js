@@ -7,7 +7,7 @@ pilotFloor.rotation.x = -Math.PI / 2;
 const pilotShadow = new THREE.Mesh(
   new THREE.PlaneGeometry(1.45, 1.13),
   new THREE.MeshBasicMaterial({
-    map: bloom,
+    map: contact.map,
     color: 0x000000,
     transparent: true,
     opacity: 1,
@@ -87,18 +87,60 @@ function finishCar(car, id) {
     m.clearcoatRoughness = finish[2];
     m.envMapIntensity = 1.24;
     m.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
+      // Phản chiếu dãy đèn trên lớp sơn bằng tia phản xạ trong hệ tọa độ đường.
+      shader.uniforms.paintLight = paintLight;
+      shader.fragmentShader = "uniform vec4 paintLight;\n" + shader.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
     float facing=abs(dot(normalize(vNormal),normalize(vViewPosition)));
     diffuseColor.rgb*=mix(vec3(.73,.76,.80),vec3(1.07,1.03,1.),smoothstep(.04,.9,facing));`,
-      );
+      ).replace("#include <opaque_fragment>", `
+        vec3 reflection = inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+        vec3 here = cameraPosition - (vec4(vViewPosition,0.) * viewMatrix).xyz;
+        float inside = paintLight.y;
+        float strength = mix(paintLight.z,1.,inside);
+        float fresnel = pow(1.-clamp(facing,0.,1.),3.);
+        float height = mix(6.25,7.48,inside);
+        vec2 ceiling = here.xz + reflection.xz*(height-here.y)/max(.09,reflection.y);
+        float across = abs(abs(ceiling.x)-mix(6.45,4.35,inside));
+        float period = mix(11.8,10.,inside);
+        float phase = (ceiling.x < 0. ? 5.8 : -.1) * (1.-inside);
+        float along = abs(mod(paintLight.x-ceiling.y-phase+period*.5,period)-period*.5);
+        float source = 1.-smoothstep(.04,.58,across);
+        source *= 1.-smoothstep(mix(.16,3.06,inside),mix(1.34,3.74,inside),along);
+        source *= smoothstep(.13,.39,reflection.y);
+        float horizon = exp(-abs(reflection.y-.075)*10.)*paintLight.w*(1.-inside);
+        outgoingLight += vec3(1.,.45,.15)*horizon*(.048+fresnel*.18);
+        outgoingLight += mix(vec3(1.,.59,.29),vec3(1.,.86,.71),inside)*
+           source*strength*(.19+.34*fresnel);
+        #include <opaque_fragment>
+      `);
     };
   }
   car.steeringParts = [];
+  car.tailLamps = [];
   model.traverse((o) => {
     if (!o.isMesh) return;
     const name = o.material.name;
+    // Bolide dùng chung vật liệu hai đầu, chỉ tăng sáng phía sau khi phanh.
+    if (id === 1 && name.includes("2024LightEmissiveA")) {
+      car.rearBrake = { value: 0 };
+      const m = o.material = o.material.clone();
+      m.onBeforeCompile = shader => {
+        shader.uniforms.rearBrake = car.rearBrake;
+        shader.fragmentShader = "uniform float rearBrake;\n" + shader.fragmentShader.replace(
+          "#include <opaque_fragment>", `
+          float lampZ = cameraPosition.z - (vec4(vViewPosition,0.) * viewMatrix).z;
+          outgoingLight += vec3(1.,.022,.004)*rearBrake*smoothstep(1.4,1.85,lampZ);
+          #include <opaque_fragment>
+        `);
+      };
+    }
+    if (name === "Mt_Reflector_TL" || o.name === "brakes") {
+      const m = o.material = o.material.clone();
+      m.emissive.set(0xff1704);
+      car.tailLamps.push(m);
+    }
     if (
       /Interior_light|Leather|Interior_dark|Interior_Black|Carbon_Fiber|2024Carbon|2024Interior/i.test(
         name,
@@ -340,6 +382,7 @@ pool(
   560,
 );
 pool("beacon", cube, new THREE.MeshBasicMaterial(), 200);
+batch.steelRail.castShadow = true;
 function roadside() {
   const start = Math.floor(dist / 5) - 15;
   for (let i = start; i < start + 49; i++) {

@@ -1,0 +1,63 @@
+{
+  "mode": "desktop",
+  "state": "phanh",
+  "report": "artifacts/final/phanh.json",
+  "requestedState": "phanh",
+  "appliedState": "phanh",
+  "runId": "final",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "w": 1280,
+      "h": 720,
+      "colorEntropyBits": 7.19515531027378,
+      "glError": 0,
+      "level": 1,
+      "mode": "race",
+      "car": "Aventador",
+      "viewIndex": 0,
+      "dist": 38.91877977000001,
+      "boost": false,
+      "jetPower": 0.004581628597132332,
+      "jetMix": 0.016265050821495777,
+      "steering": 0,
+      "fov": 56.282085334505076,
+      "braking": true,
+      "brakeIntensity": 4.6,
+      "activeMaterials": 227,
+      "frame": 347,
+      "calls": 467,
+      "triangles": 343805,
+      "points": 0,
+      "lines": 0,
+      "geometries": 556,
+      "textures": 169,
+      "sizes": [
+        [
+          60,
+          60
+        ],
+        [
+          60,
+          60
+        ],
+        [
+          60,
+          60
+        ],
+        [
+          60,
+          60
+        ],
+        [
+          60,
+          60
+        ]
+      ]
+    }
+  },
+  "screenshotPath": "artifacts/final/phanh.jpg",
+  "consoleErrors": [],
+  "pageErrors": [],
+  "network": []
+}

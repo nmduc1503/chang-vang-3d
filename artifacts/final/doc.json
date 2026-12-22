@@ -1,0 +1,63 @@
+{
+  "mode": "mobile",
+  "state": "doc",
+  "report": "artifacts/final/doc.json",
+  "requestedState": "doc",
+  "appliedState": "doc",
+  "runId": "final",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "w": 390,
+      "h": 844,
+      "colorEntropyBits": 6.534558941727932,
+      "glError": 0,
+      "level": 5,
+      "mode": "race",
+      "car": "Aventador",
+      "viewIndex": 0,
+      "dist": 29.681693650000003,
+      "boost": false,
+      "jetPower": 0,
+      "jetMix": 0,
+      "steering": 0.9421556791251616,
+      "fov": 75.71200655579334,
+      "braking": false,
+      "brakeIntensity": 2,
+      "activeMaterials": 232,
+      "frame": 1380,
+      "calls": 450,
+      "triangles": 684435,
+      "points": 0,
+      "lines": 0,
+      "geometries": 569,
+      "textures": 178,
+      "sizes": [
+        [
+          55,
+          55
+        ],
+        [
+          55,
+          55
+        ],
+        [
+          55,
+          55
+        ],
+        [
+          55,
+          55
+        ],
+        [
+          55,
+          55
+        ]
+      ]
+    }
+  },
+  "screenshotPath": "artifacts/final/doc.jpg",
+  "consoleErrors": [],
+  "pageErrors": [],
+  "network": []
+}

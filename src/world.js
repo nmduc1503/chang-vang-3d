@@ -25,18 +25,23 @@ function rigWheels(model) {
     });
   }
 }
+const wheelAxis = new THREE.Vector3(1,0,0);
 const spin = new THREE.Quaternion();
 function roll(distance, turn) {
-  for (const { o, initial } of cars[selected].axles || [])
+  for (const { o, initial } of cars[selected].axles || []) {
     o.quaternion
       .copy(initial)
       .premultiply(
-        spin.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -distance / 0.354),
+        spin.setFromAxisAngle(wheelAxis, -distance / 0.354),
       );
+    if (/^wheel_f/.test(o.name) || o.position.z < -.7)
+      o.quaternion.premultiply(spin.setFromAxisAngle(THREE.Object3D.DEFAULT_UP,turn));
+  }
+  const trafficDistance = deck ? clock * 9 : time * formations[level-1].speed;
   for (const hub of movingHubs)
-    hub.rotation.x = (-(deck ? clock : time) * 9) / 0.355;
+    if (hub.visible && hub.parent.visible) hub.rotation.x = -(deck ? trafficDistance : hub.parent.userData.roll || 0) / 0.355;
   for (const rim of trafficRims)
-    rim.rotation.x = -(deck ? clock * 9 : time * 9) / 0.426;
+    rim.rotation.x = -(deck ? trafficDistance : rim.parent.userData.roll || 0) / rim.userData.radius;
   for (const wheel of wheels) {
     const { hub, rotor, axis, radius, front, straight, base } = wheel;
     if (front)
@@ -63,6 +68,9 @@ const skyline = new THREE.Mesh(
       atlas: { value: horizonMap },
       row: { value: 0 },
       sun: { value: 1 },
+      twilight: { value: 0 },
+      tunnelFog: { value: scene.fog.color },
+      tunnelDepth: { value: 0 },
       elapsed: { value: 0 },
     },
     vertexShader: `
@@ -72,7 +80,8 @@ const skyline = new THREE.Mesh(
     fragmentShader: `
       varying vec3 ray;
       uniform sampler2D atlas;
-      uniform float row,sun,elapsed;
+      uniform float row,sun,elapsed,twilight,tunnelDepth;
+      uniform vec3 tunnelFog;
       vec3 strip(float band,vec2 p){
         return texture2D(atlas,vec2(p.x,1.-(band+clamp(p.y,.014,.985))*.25)).rgb;
       }
@@ -85,7 +94,21 @@ const skyline = new THREE.Mesh(
         vec3 day=strip(row,vec2(clamp(x+drift,.003,.997),y));
         vec3 night=row==2.?strip(3.,vec2(clamp(x+drift,.003,.997),y-.08)):day*vec3(.043,.083,.2);
         vec3 sky=mix(night,day,sun);
-        gl_FragColor=vec4(sky,1.);
+        float glow=exp(-abs(d.y-.065)*6.)*(.6+.4*max(0.,d.x));
+        // Chân trời ấm, vùng mây phía trên giữ sắc lam tím của ảnh gốc.
+        float haze=1.-smoothstep(.02,.34,abs(d.y-.045));
+        vec3 dusk=mix(sky*vec3(.75,.72,1.09),sky*vec3(1.26,.79,.75),haze);
+        dusk+=vec3(.44,.115,.033)*glow;
+        if(row==0.){
+          vec3 sunDir=normalize(vec3(.49,.123,-1.));
+          float angle=distance(d,sunDir);
+          float disk=1.-smoothstep(.031,.035,angle);
+          float cloud=smoothstep(.07,.4,dot(day,vec3(.32,.57,.11)));
+          dusk+=vec3(1.,.47,.14)*(.82*exp(-angle*7.)+.52*exp(-angle*28.));
+          dusk=mix(dusk,vec3(1.,.93,.65),disk*(.55+.45*cloud));
+        }
+        sky=mix(sky,dusk,twilight);
+        gl_FragColor=vec4(mix(sky,tunnelFog,tunnelDepth),1.);
         #include <colorspace_fragment>
       }`,
   }),
@@ -161,11 +184,9 @@ pool(
 );
 pool("light", cube, new THREE.MeshBasicMaterial(), 650);
 // Đá sườn đèo và lớp bê tông có bề mặt nhám bắt ánh sáng.
-const aggregate = new THREE.TextureLoader().load(
-  "data:image/jpeg;base64,@@asphalt.jpg@@",
-);
-aggregate.colorSpace = THREE.SRGBColorSpace;
-aggregate.wrapS = aggregate.wrapT = THREE.RepeatWrapping;
+// Cùng một nguồn ảnh, tọa độ UV riêng cho vách đá.
+const aggregate = pavement.clone();
+aggregate.version=0;
 aggregate.repeat.set(2, 2);
 pool(
   "rock",
@@ -224,9 +245,19 @@ pool(
   1800,
 );
 function roadsideTree(x, z, h, r) {
-  put("tree", x, h * 0.5 - 0.16, z, h * 0.93, h, 1, 0xffffff, r * 0.55 - 0.25);
+  put("tree", x, h * 0.5 - 0.16, z, h * 0.93, h, 1, r>.58?0xffedb2:0xd0e7cc, r * 0.55 - 0.25);
   put("tree", x, h * 0.5 - 0.16, z, h * 0.93, h, 1, 0xe0e4da, r * 0.55 + 1.32);
 }
+// Các lớp đảo đá có tọa độ thế giới riêng để tạo thị sai.
+const reef = new THREE.SphereGeometry(1,23,14);
+const rockPos=reef.attributes.position;
+for(let i=0;i<rockPos.count;i++){
+  const x=rockPos.getX(i),y=rockPos.getY(i),z=rockPos.getZ(i);
+  const warp=.12*Math.sin(11*x+z*3)+.07*Math.sin(19*z+x*7)+.05*Math.sin(30*x-13*z);
+  rockPos.setXYZ(i,x*(1+warp*.34),y+warp,z*(1+warp*.55));
+}
+reef.computeVertexNormals();
+pool("reef",reef,new THREE.MeshStandardMaterial({roughness:1,flatShading:true}),48);
 pool("cable", cube, new THREE.MeshStandardMaterial({ color: 0xa33825 }), 300);
 const upAxis = new THREE.Vector3(0, 1, 0),
   cableDir = new THREE.Vector3();
@@ -234,9 +265,9 @@ const upAxis = new THREE.Vector3(0, 1, 0),
 const bay = new THREE.Mesh(
   new THREE.PlaneGeometry(460, 650, 1, 1),
   new THREE.ShaderMaterial({
-    uniforms: { phase: { value: 0 }, day: { value: 1 }, offset: { value: 0 } },
+    uniforms: { phase: { value: 0 }, day: { value: 1 }, offset: { value: 0 }, dusk: { value: 0 }, bearing: { value: 0 } },
     vertexShader: `varying vec3 wp;void main(){wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
-    fragmentShader: `varying vec3 wp;uniform float phase,day,offset;
+    fragmentShader: `varying vec3 wp;uniform float phase,day,offset,dusk,bearing;
  void main(){
    vec2 p=vec2(wp.x,wp.z-offset);
    float dist=length(wp.xz);
@@ -245,7 +276,15 @@ const bay = new THREE.Mesh(
    float foam=pow(max(0.,ripple),4.)*(1.-smoothstep(20.,95.,dist));
    vec3 water=mix(vec3(.009,.108,.16),vec3(.08,.34,.47),smoothstep(8.,120.,dist));
    water+=vec3(.055,.12,.17)*ripple*(1.-smoothstep(32.,126.,dist));
-   gl_FragColor=vec4((water+foam*vec3(.56,.7,.75))*(.09+.91*day),1.);
+   vec3 ray=normalize(wp-cameraPosition);
+   vec2 heading=vec2(sin(bearing),-cos(bearing));
+   float spec=max(dot(normalize(ray.xz),heading),0.);
+   float band=sin(p.y*5.4+sin(p.x*2.)+phase*1.7);
+   float flicker=clamp(.38+ripple*1.7+band*.29,.08,1.);
+   water=mix(water,vec3(.075,.069,.157)+vec3(.105,.07,.08)*ripple,dusk*.74);
+   water=(water+foam*vec3(.56,.7,.75))*(.09+.91*day);
+   water+=dusk*vec3(.84,.265,.089)*(.19*pow(spec,8.)+flicker*pow(spec,46.));
+   gl_FragColor=vec4(water,1.);
  #include <colorspace_fragment>
  }`,
   }),
@@ -253,6 +292,7 @@ const bay = new THREE.Mesh(
 bay.rotation.x = -Math.PI / 2;
 scene.add(bay);
 batch.tree.castShadow = true;
+batch.cable.castShadow = true;
 batch.structure.receiveShadow = true;
 const temp = new THREE.Object3D(),
   tint = new THREE.Color();
@@ -273,13 +313,14 @@ const itineraries = [
   [0, 0, 0, 4, 0, 0, 2, 2, 0, 0],
   [1, 1, 1, 3, 1, 1, 2, 2, 1, 3, 1, 1],
   [4, 4, 4, 4, 2, 4, 4, 0, 0, 3, 4, 2, 4, 4],
-  [3, 3, 4, 3, 3, 2, 3, 1, 1, 3, 4, 4, 3, 2, 3, 3],
+  [3, 3, 4, 3, 3, 2, 3, 1, 1, 3, 4, 4, 3, 3, 3, 2],
 ];
 const demoRoute = [0, 1, 2, 3, 4, 2, 1, 0];
 function route() {
   return deck ? demoRoute : itineraries[level - 1];
 }
 function zone(m) {
+  if (!deck && level === 5 && m >= finishLine()) return 2;
   const n = route().length;
   return route()[((Math.floor(m / 250) % n) + n) % n];
 }
@@ -309,6 +350,18 @@ function travel() {
     bay.material.uniforms.offset.value = dist;
   }
 
+  if (section===2 || section===1){
+    for(let k=Math.floor(dist/32)-2;k<=Math.floor(dist/32)+5;k++){
+      const d=k*32-dist;
+      for(let side=-1;side<=1;side+=2){
+        const a=noise(k*5+side), b=noise(k*13-side);
+        const x=center(d)+side*(72+27*a);
+        put("reef",x,-6,-d,18+12*b,13+14*a,17+7*a,
+          section===2 ? 0x685d67:0x42594e, a*2);
+        put("reef",x-side*8,-4,-d+13,13,10+b*8,12,0x514755,b*3);
+      }
+    }
+  }
   skyline.material.uniforms.row.value = deck
     ? section === 2
       ? 0
@@ -319,6 +372,7 @@ function travel() {
   skyline.position.copy(cam.position);
   skyline.rotation.y =
     Math.atan(curve(dist + 1) - curve(dist)) + 0.11 * Math.sin(dist / 370);
+  bay.material.uniforms.bearing.value = .456 - skyline.rotation.y;
   for (
     let n = Math.floor(dist / 10) - 8;
     n <= Math.floor(dist / 10) + 18;
@@ -335,7 +389,24 @@ function travel() {
       if (region === 0) {
         const h = 17.4 + Math.floor(r * 4) * 1.3;
         const offset = 12.35;
-        const index = (((n * side + Math.floor(n / 4) + 12) % 4) + 4) % 4;
+        const index = ((n+Math.floor(n/3)*side+Math.floor(r*3))%4+4)%4;
+        // Mái hiên, ban công nhô khỏi mặt tiền và lan can thép.
+        if (r>.18) {
+          const paint=[0x8b4140,0x246562,0xc59661,0x454757][index];
+          put("structure",x+side*11.54,3.62,z,1.65,.18,7.7,paint,yaw);
+          put("light",x+side*10.81,3.5,z,.06,.05,7.4,0xffd3a1,yaw);
+        }
+        if (r>.42 && d<95){
+          for(let floor=0;floor<(r>.7?3:2);floor++){
+            const y=6.55+floor*3.38;
+            put("structure",x+side*11.8,y,z,1.24,.17,5.75,0xb0a291,yaw);
+            put("structure",x+side*11.24,y+.84,z,.05,.06,5.63,0x342f38,yaw);
+            for(let j=-3;j<=3;j++){
+              const dz=j*.91;
+              put("structure",x+side*11.24+Math.sin(yaw)*dz,y+.44,z+Math.cos(yaw)*dz,.046,.83,.046,0x3b3842,yaw);
+            }
+          }
+        }
         const width = 10.15 * Math.sqrt(1 + (center(d + 1) - x) ** 2);
         put(
           "front" + index,
@@ -345,7 +416,7 @@ function travel() {
           width,
           h,
           1,
-          0xffffff,
+          r>.65?0xffe6cf:r>.3?0xd7e4ff:0xffffff,
           yaw - (side * Math.PI) / 2,
         );
         put(
@@ -744,7 +815,11 @@ function travel() {
   }
 
   const tunnel = tunnelFactor();
-  light.intensity = 2.8 - 2.5 * tunnel;
+  // Không để lộ chân trời sau giới hạn dựng hình 180 m trong hầm dài.
+  const exit = 250 - dist % 250;
+  skyline.material.uniforms.tunnelDepth.value = zone(dist) === 3
+    ? (zone(dist + exit + 1) === 3 ? 1 : THREE.MathUtils.smoothstep(exit, 82, 170))
+    : 0;
   scene.fog.color.set(0xbdced9).lerp(tint.set(0x353454), tunnel);
   scene.fog.far = 170 - 65 * tunnel;
   mats

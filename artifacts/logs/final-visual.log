@@ -1,0 +1,79 @@
+[
+  'menu',
+  'ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)',
+  [
+    true, true, true,
+    true, true, true,
+    true, true, true
+  ],
+  0
+]
+ready ms 2980
+{
+  revision: '160',
+  tone: 5,
+  light: 0.05555555555555555,
+  player: [ 151, 225204 ],
+  traffic: [
+    [ 83, 66777 ],
+    [ 13, 210 ],
+    [ 36, 1098 ],
+    [ 0, 0 ],
+    [ 0, 0 ],
+    [ 0, 0 ],
+    [ 0, 0 ],
+    [ 0, 0 ],
+    [ 0, 0 ]
+  ],
+  ready: [ true, true, true ]
+}
+{
+  n: 1,
+  fps: 60,
+  p95: 16.7,
+  calls: 420,
+  tri: 426262,
+  dpr: 1,
+  hits: 1,
+  passed: 2
+}
+{
+  n: 2,
+  fps: 60,
+  p95: 16.7,
+  calls: 441,
+  tri: 640288,
+  dpr: 1,
+  hits: 1,
+  passed: 1
+}
+{
+  n: 3,
+  fps: 60,
+  p95: 16.8,
+  calls: 423,
+  tri: 638916,
+  dpr: 1,
+  hits: 1,
+  passed: 1
+}
+{
+  n: 4,
+  fps: 60,
+  p95: 16.7,
+  calls: 480,
+  tri: 529565,
+  dpr: 1,
+  hits: 1,
+  passed: 2
+}
+{
+  n: 5,
+  fps: 60,
+  p95: 16.8,
+  calls: 459,
+  tri: 516126,
+  dpr: 1,
+  hits: 1,
+  passed: 3
+}

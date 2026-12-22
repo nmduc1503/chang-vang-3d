@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "runId": "final",
+  "captures": [
+    {
+      "mode": "desktop",
+      "state": "ga",
+      "report": "artifacts/final/ga.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "nitro",
+      "report": "artifacts/final/nitro.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "phanh",
+      "report": "artifacts/final/phanh.json"
+    },
+    {
+      "mode": "desktop",
+      "state": "buong-lai",
+      "report": "artifacts/final/buong-lai.json"
+    },
+    {
+      "mode": "mobile",
+      "state": "doc",
+      "report": "artifacts/final/doc.json"
+    },
+    {
+      "mode": "mobile",
+      "state": "ngang",
+      "report": "artifacts/final/ngang.json"
+    }
+  ],
+  "artifacts": [
+    "dist/game.html",
+    "dist/slides.html"
+  ]
+}

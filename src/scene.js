@@ -4,13 +4,30 @@ const deck = document.documentElement.dataset.mode === "slides",
   cam = new THREE.PerspectiveCamera(48, 1, 0.1, 350);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 document.body.prepend(renderer.domElement);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+// Đường cong nén vùng sáng theo kênh lớn nhất để giữ sắc sơn và ánh đèn.
+// Chỉ áp dụng cho vật liệu được chiếu sáng. HUD vẫn do trình duyệt vẽ.
+THREE.ShaderChunk.tonemapping_pars_fragment =
+  THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+    "vec3 CustomToneMapping( vec3 color ) { return color; }",
+    `vec3 CustomToneMapping(vec3 color) {
+      vec3 c = max(color * toneMappingExposure, vec3(0.0));
+      float peak = max(max(c.r,c.g),c.b);
+      float shoulder = max(peak - 0.65, 0.0);
+      float mapped = min(peak,0.65) + 0.35 * shoulder / (0.35 + shoulder);
+      c *= mapped / max(peak,0.00001);
+      return mix(c,vec3(mapped),0.32*smoothstep(1.1,4.5,peak));
+    }`,
+  );
+renderer.toneMapping = THREE.CustomToneMapping;
+renderer.toneMappingExposure = 1.14;
 function maxRatio() {
   return Math.max(
     0.8,
     Math.min(
       devicePixelRatio,
       1.5,
-      Math.sqrt(1800000 / (innerWidth * innerHeight)),
+      Math.sqrt(3100000 / (innerWidth * innerHeight)),
     ),
   );
 }
@@ -118,7 +135,7 @@ function hull(g, c, rows) {
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  part(g, geo, c);
+  return part(g, geo, c);
 }
 function car(c) {
   const g = new THREE.Group();

@@ -1,0 +1,17 @@
+[
+  'menu',
+  'ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)',
+  [
+    true, true, true,
+    true, true, true,
+    true, true, true
+  ],
+  0
+]
+pilots [ 147, 16.800000000000182, 16.800000000000182 ]
+cars [ 112, 16.799999999999272, 16.800000000000182 ]
+start [ 36, 16.799999999999272, 33.399999999999636 ]
+frame-gap 66.70000000000073 race 2.0166000000000017 0 1
+frame-gap 133.3000000000011 race 2.3799 0 1
+camera [ 162, 16.799999999999272, 133.3000000000011 ]
+[ 0, { geometries: 578, textures: 175 }, 0 ]

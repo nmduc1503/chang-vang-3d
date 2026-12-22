@@ -212,7 +212,7 @@ function prepareCar(index) {
   if (c.parts) return Promise.resolve();
   return (c.preparing ??= (async () => {
     const model = c.asset
-      ? (await new GLTFLoader().parseAsync(decode(c.asset).buffer, "")).scene
+      ? (await loadCarModel(c.asset)).scene
       : (await ferrariSource).scene.clone(true);
     if (c.reverse) model.rotation.y = Math.PI;
     centerModel(model, c.length || 4.57);
@@ -276,11 +276,20 @@ function prepareCar(index) {
     for (const side of [-1, 1]) {
       const lamps = new THREE.Group();
       flare(lamps, white, side * 0.815, 0.62, -1.92, 0.87, 0.44);
-      flare(lamps, rear, side * 0.73, 0.78, 2.18, 1, 0.55);
+      if (index === 1) {
+        // Quầng sáng bám dải đèn chéo trên đuôi Bolide.
+        const strip = rear.clone();
+        strip.rotation = side * .35;
+        c.strips ??= [];
+        c.strips.push(strip);
+        flare(lamps, strip, side * .46, .806, 2.145, 1.32, .29);
+      } else flare(lamps, rear, side * .75, .90, 2.18, 1.12, .56);
       c.parts.push(lamps);
     }
     finishCar(c, index);
-    c.parts.push(cars[0].parts.at(-1).clone());
+    const contactPatch = c.contact = cars[0].contact.clone();
+    contactPatch.scale.set(1.28, 1.29, 1);
+    c.parts.push(contactPatch);
   })().catch((error) => {
     c.preparing = null;
     c.parts = null;
@@ -298,6 +307,8 @@ async function chooseCar(index) {
     await prepareCar(index);
     if (token !== pickToken) return;
     for (const o of cars[selected].parts) o.removeFromParent();
+    if (index!==selected && !tuning.calm)
+      canvas.animate([{opacity:.68},{opacity:1}],{duration:160,easing:"ease-out"});
     selected = index;
     revUntil = 0;
     fitDriver();
@@ -356,6 +367,7 @@ by("angle").onclick = () => {
 };
 function flashHeadlights() {
   flashAt = performance.now();
+  if (mode === "race") answerBeacon();
 }
 by("flash").onclick = flashHeadlights;
 addEventListener("keydown", (e) => {
@@ -458,29 +470,36 @@ const jets = Array.from({ length: 4 }, (_, index) => {
 // Giữ số đèn ổn định để tránh biên dịch lại shader khi đạp ga.
 const exhaustLight = new THREE.PointLight(0xff7114, 0, 1.7);
 scene.add(exhaustLight);
+let jetPower = 0, jetMix = 0;
+const jetColor = new THREE.Color(), hotJet = new THREE.Color(0xff5210), blueJet = new THREE.Color(0x258bff);
 function showExhaust(dt) {
   const preview = mode === "menu" && revUntil - clock > 0.45;
-  const racing = mode === "race" || (deck && (page === 7 || page === 9));
+  const racing = (deck && page===9) || mode === "race" || (mode==="story" && storyBeat===2);
   const nitrous = racing && boost;
   const braking = keys.has("ArrowDown") || gesture === "Phanh";
   const throttle =
     preview ||
     (racing &&
       !braking &&
-      (deck || keys.has("ArrowUp") || gesture === "Tăng ga" || nitrous));
-  const power = throttle
+      (mode==="story" || keys.has("ArrowUp") || gesture === "Tăng ga" || nitrous));
+  const targetPower = throttle
     ? nitrous
       ? 1
       : 0.74 + 0.055 * Math.sin(clock * 27)
     : 0;
-  exhaust.visible = power > 0;
-  exhaustLight.intensity = racing ? power * 1.1 : 0;
+  // Chiều dài và màu thay đổi liên tục khi chuyển từ ga sang nitro rồi nhả ga.
+  if (!racing && !preview) jetPower = jetMix = 0;
+  jetPower += (targetPower-jetPower) * (1-Math.exp(-dt*(throttle ? 32 : 17)));
+  jetMix += (Number(nitrous)-jetMix) * (1-Math.exp(-dt*(nitrous ? 32 : 13)));
+  const power = jetPower;
+  exhaust.visible = power > .015;
+  exhaustLight.intensity = exhaust.visible && racing ? power * 1.1 : 0;
   if (!exhaust.visible) return;
   const parent = preview ? studio : player;
   if (exhaust.parent !== parent) parent.add(exhaust);
   const ports = outlets[selected];
-  const color = nitrous ? 0x258bff : 0xff5210;
-  exhaustLight.color.setHex(color);
+  jetColor.copy(hotJet).lerp(blueJet,jetMix);
+  exhaustLight.color.copy(jetColor);
   exhaustLight.position
     .set(0, ports[0][1], ports[0][2] + 0.23)
     .applyQuaternion(player.quaternion)
@@ -490,22 +509,23 @@ function showExhaust(dt) {
     plume.visible = !!port;
     if (!port) continue;
     plume.position.fromArray(port);
-    const width = (selected === 2 ? 0.73 : 1) * (nitrous ? 1.48 : 1);
+    const width = (selected === 2 ? 0.73 : 1) * (1 + .48 * jetMix);
     const phase = clock * 34 + index * 2.1;
     plume.scale.set(
       width,
       width,
-      (nitrous ? 1.32 : 0.81) * power * (1 + 0.09 * Math.sin(phase)),
+      (.81 + .51 * jetMix) * power * (1 + 0.09 * Math.sin(phase)),
     );
     uniforms.phase.value = phase;
-    uniforms.boostMix.value = Number(nitrous);
+    uniforms.boostMix.value = jetMix;
     uniforms.power.value = power;
-    ember.color.setHex(color);
+    ember.color.copy(jetColor);
     ember.opacity = power * 0.65;
   }
 }
 let lastStudioFrame = "";
 function renderStudio(dt) {
+  paintLight.value.set(0,0,0,0);
   const ratio = innerWidth / innerHeight,
     mobile = ratio < 1.08;
   const aspect = ratio / (16 / 9);
@@ -545,6 +565,9 @@ function renderStudio(dt) {
     innerHeight,
   );
   const night = 1 - skyTime().day;
+  for (const m of cars[selected].materials || []) m.envMapIntensity = 1.14 - night * 0.21;
+  for (const m of cars[selected].tailLamps || []) m.emissiveIntensity = 0.74 + night;
+  if (cars[selected].rearBrake) cars[selected].rearBrake.value = .34 + .55 * night;
   if (night !== pit.userData.night.value) {
     pit.userData.night.value = night;
     studio.environmentIntensity = 1 - 0.42 * night;
@@ -560,6 +583,7 @@ function renderStudio(dt) {
   }
   white.opacity = flashing() ? 1 : 0.38 + 0.49 * night;
   rear.opacity = 0.15 + 0.6 * night;
+  if (cars[selected].strips) for (const strip of cars[selected].strips) strip.opacity = rear.opacity;
   studioBeam.intensity = flashing() ? 36 : night * 7;
   const animated = !reducedMotion.matches;
   if (fitting) return renderFitting();
@@ -576,7 +600,7 @@ function renderStudio(dt) {
     pit.version,
     !!cars[0].parts,
     exhaust.visible,
-    animated ? Math.floor(clock * 30) : 0,
+    animated ? Math.floor(clock * 120) : 0,
   ].join("/");
   if (key !== lastStudioFrame || revving || loadingCar) {
     renderer.render(studio.userData.backdrop, viewer);
@@ -600,7 +624,7 @@ if (!deck)
   document.addEventListener(
     "pointerdown",
     (e) => {
-      if (e.target !== by("music") && e.target !== radio && mode === "menu")
+      if (e.target !== by("music") && e.target !== radio && mode === "menu" && !document.body.classList.contains("cinema"))
         playMusic();
     },
     { once: true },

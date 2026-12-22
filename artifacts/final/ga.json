@@ -1,0 +1,63 @@
+{
+  "mode": "desktop",
+  "state": "ga",
+  "report": "artifacts/final/ga.json",
+  "requestedState": "ga",
+  "appliedState": "ga",
+  "runId": "final",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "w": 1280,
+      "h": 720,
+      "colorEntropyBits": 7.063049982257331,
+      "glError": 0,
+      "level": 1,
+      "mode": "race",
+      "car": "Aventador",
+      "viewIndex": 0,
+      "dist": 14.934632560000008,
+      "boost": false,
+      "jetPower": 0.77668185044638,
+      "jetMix": 0,
+      "steering": 0,
+      "fov": 55,
+      "braking": false,
+      "brakeIntensity": 1.505170717118082,
+      "activeMaterials": 229,
+      "frame": 306,
+      "calls": 489,
+      "triangles": 350339,
+      "points": 0,
+      "lines": 0,
+      "geometries": 552,
+      "textures": 169,
+      "sizes": [
+        [
+          60,
+          60
+        ],
+        [
+          60,
+          60
+        ],
+        [
+          60,
+          60
+        ],
+        [
+          60,
+          60
+        ],
+        [
+          60,
+          60
+        ]
+      ]
+    }
+  },
+  "screenshotPath": "artifacts/final/ga.jpg",
+  "consoleErrors": [],
+  "pageErrors": [],
+  "network": []
+}

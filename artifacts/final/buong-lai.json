@@ -1,0 +1,63 @@
+{
+  "mode": "desktop",
+  "state": "buong-lai",
+  "report": "artifacts/final/buong-lai.json",
+  "requestedState": "buong-lai",
+  "appliedState": "buong-lai",
+  "runId": "final",
+  "result": {
+    "ok": true,
+    "metrics": {
+      "w": 1280,
+      "h": 720,
+      "colorEntropyBits": 6.66955999302384,
+      "glError": 0,
+      "level": 1,
+      "mode": "race",
+      "car": "Aventador",
+      "viewIndex": 1,
+      "dist": 52.90713304,
+      "boost": false,
+      "jetPower": 0.0000017426549833476894,
+      "jetMix": 0.000039455520080378145,
+      "steering": 0,
+      "fov": 68,
+      "braking": false,
+      "brakeIntensity": 1.5061521528826465,
+      "activeMaterials": 245,
+      "frame": 375,
+      "calls": 357,
+      "triangles": 560203,
+      "points": 0,
+      "lines": 0,
+      "geometries": 564,
+      "textures": 169,
+      "sizes": [
+        [
+          60,
+          60
+        ],
+        [
+          60,
+          60
+        ],
+        [
+          60,
+          60
+        ],
+        [
+          60,
+          60
+        ],
+        [
+          60,
+          60
+        ]
+      ]
+    }
+  },
+  "screenshotPath": "artifacts/final/buong-lai.jpg",
+  "consoleErrors": [],
+  "pageErrors": [],
+  "network": []
+}

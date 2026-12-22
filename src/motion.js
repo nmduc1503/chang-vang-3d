@@ -247,7 +247,7 @@ for (const side of [-1, 1]) {
     g.translate(88, 447);
     g.rotate(-Math.PI / 2);
     g.font = "italic 900 58px Arial";
-    g.fillText("CV RACING", 0, 0);
+    g.fillText(side<0?"XƯỞNG 05":"CV RACING", 0, 0,328);
     g.fillStyle = "#ffce26";
     for (let j = 0; j < 3; j++) g.fillRect(354 + j * 24, -59, 14, 74);
   });

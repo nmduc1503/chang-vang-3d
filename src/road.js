@@ -16,6 +16,17 @@ function decode(id) {
   for (let i = 0; i < b.length; i++) bytes[i] = b.charCodeAt(i);
   return bytes;
 }
+// Tệp GLB được nén trong HTML, giữ nguyên tài nguyên gốc và khả năng mở file://.
+async function loadCarModel(id) {
+  const bytes = decode(id);
+  if (!window.DecompressionStream)
+    throw new Error("Cần Chrome hỗ trợ DecompressionStream để mở mô hình xe.");
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const buffer = await new Response(stream).arrayBuffer();
+  const model = await new GLTFLoader().parseAsync(buffer, "");
+  document.getElementById(id).textContent = "";
+  return model;
+}
 const env = new THREE.TextureLoader().load(
   "data:image/jpeg;base64,@@reflections.jpg@@",
   (t) => {
@@ -26,15 +37,14 @@ const env = new THREE.TextureLoader().load(
 );
 const pavement = new THREE.TextureLoader().load(
   "data:image/jpeg;base64,@@asphalt.jpg@@",
+  () => { aggregate.needsUpdate = true; },
 );
 pavement.wrapS = pavement.wrapT = THREE.RepeatWrapping;
 pavement.colorSpace = THREE.SRGBColorSpace;
 pavement.anisotropy = 8;
 let paint;
 const paints = new Set();
-new GLTFLoader().parse(
-  decode("carData").buffer,
-  "",
+loadCarModel("carData").then(
   (asset) => {
     const model = asset.scene;
     const bounds = () => new THREE.Box3().setFromObject(model, true);
@@ -92,31 +102,17 @@ new GLTFLoader().parse(
     });
     for (const side of [-1, 1]) {
       flare(player, white, side * 0.65, 0.514, -1.53, 0.68, 0.33);
-      flare(player, rear, side * 0.62, 0.672, 1.66, 0.68, 0.28);
+      flare(player, rear, side * 0.53, 0.654, 1.74, 0.99, 0.41);
     }
-    const shadow = document.createElement("canvas");
-    shadow.width = shadow.height = 128;
-    const c = shadow.getContext("2d");
-    const grad = c.createRadialGradient(64, 64, 23, 64, 64, 64);
-    grad.addColorStop(0, "#020202ff");
-    grad.addColorStop(0.54, "#030303cb");
-    grad.addColorStop(1, "#0000");
-    c.fillStyle = grad;
-    c.fillRect(0, 0, 128, 128);
-    const ao = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.75, 6.7),
-      new THREE.MeshBasicMaterial({
-        map: new THREE.CanvasTexture(shadow),
-        transparent: true,
-        depthWrite: false,
-      }),
-    );
-    ao.rotation.x = -Math.PI / 2;
-    ao.position.y = 0.031;
-    player.add(ao);
+    // Dùng kích thước phần thân nhìn thấy khi đặt bóng dưới gầm.
+    cars[0].contact = groundShadow(player, 1.58, 3.64);
     installBase(model);
   },
-  console.error,
+  error => {
+    console.error(error);
+    by("watchIntro").textContent = "Không tải được xe. Hãy mở bằng Chrome mới.";
+    by("notice").textContent = error.message;
+  },
 );
 const strips = [];
 function ribbon(x, w, c, h = 0, period = 0) {

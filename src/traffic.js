@@ -1,13 +1,45 @@
 // Mỗi xe có kích thước va chạm riêng. Các xe giữ khoảng cách theo độ khó.
 const traffic = [],
   trafficRims = [];
+// Mặt mâm thép có lỗ thông gió và vòng bu lông. Mỗi bánh chỉ cần một mesh.
+function rimMap() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const g = canvas.getContext("2d");
+  g.translate(128,128);
+  function circle(x,y,r,fill) {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.arc(x,y,r,0,Math.PI*2);
+    g.fill();
+  }
+  g.fillStyle="#18191e";
+  g.fillRect(-128,-128,256,256);
+  const steel = g.createLinearGradient(-76,-70,70,90);
+  ["#525862","#e7ebee","#838b96","#474b54","#c5c9d2"].forEach((c,i)=>steel.addColorStop(i/4,c));
+  for (const [r,col] of [[126,"#22252a"],[120,"#14171b"],[114,"#24262a"],[109,"#1c1e22"],
+      [94,"#101114"],[82,"#36393f"],[79,steel],[72,"#414752"],[66,steel],[40,"#333840"],[35,steel],[18,"#383c45"],[15,steel]])
+    circle(0,0,r,col);
+  for(let j=0;j<10;j++){
+    g.rotate(Math.PI/5);
+    circle(54,0,10,"#a0a3a9");
+    circle(54,0,8,"#0d1016");
+    circle(27,0,5,"#262a33");
+    circle(26,-1,3,"#bec3c8");
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return map;
+}
+const truckTire = new THREE.CylinderGeometry(1,1,1,32);
+for(let i=0;i<66;i++) truckTire.attributes.uv.setY(i,.003);
+const truckAlloy = new THREE.MeshStandardMaterial({map:rimMap(),roughness:.62,metalness:.18});
 function vehicle(type, paint, width, length, axles, radius) {
   const g = new THREE.Group();
   scene.add(g);
   traffic.push(g);
   g.userData = { type, width, length, ready: true, speed: 9 };
   const dark = 0x1a202a,
-    chrome = 0xbcc4ca,
     glass = 0x203445;
   box(g, dark, 0, 0.43, 0, width * 0.91, 0.32, length - 0.12);
   for (const z of axles)
@@ -16,25 +48,11 @@ function vehicle(type, paint, width, length, axles, radius) {
       wheel.position.set(s * (width * 0.5 - 0.115), radius, z);
       g.add(wheel);
       trafficRims.push(wheel);
-      for (const [r, depth, c] of [
-        [radius, 0.316, 0x141419],
-        [radius * 0.65, 0.325, chrome],
-        [radius * 0.48, 0.34, 0x333942],
-      ]) {
-        part(wheel, new THREE.CylinderGeometry(r, r, depth, 18), c).rotation.z =
-          Math.PI / 2;
-      }
-      for (let j = 0; j < 3; j++)
-        box(
-          wheel,
-          chrome,
-          s * 0.18,
-          0,
-          0,
-          0.024,
-          0.054,
-          radius * 1.06,
-        ).rotation.x = (j * Math.PI) / 3;
+      const tire = new THREE.Mesh(truckTire, truckAlloy);
+      tire.rotation.z = Math.PI/2;
+      tire.scale.set(radius, .33, radius);
+      wheel.add(tire);
+      wheel.userData.radius = radius;
     }
   if (type === "truck") {
     box(g, paint, 0, 1.53, -3.38, 2.4, 2.28, 2.25);
@@ -115,22 +133,45 @@ box(semi, "#fff7c0", 0, 0.55, 7.53, 0.53, 0.16, 0.04);
 // Giữ khoảng cách dọc giữa các xe để luôn có lối chuyển làn.
 roadCar("m5", 0x81858f, 1.99, 4.96);
 roadCar("italia", 0xff6433, 1.94, 4.54);
-function prepareFleet() {
-  const lanes = [4.2, -4.2, 0, 4.2, 0, -4.2, 4.2, 0, -4.2];
-  traffic.forEach((vehicle, i) => {
-    Object.assign(vehicle.userData, {
-      lane: lanes[i],
-      ahead: 24 + i * spacing(),
-      hit: false,
-      done: false,
-    });
-    vehicle.visible = vehicle.userData.ahead < 135;
+// Mỗi đoàn cùng tốc độ nên khoảng trống không bị khép lại. Khoảng cách
+// theo từng cặp xe, tính từ tâm đến tâm. Làn -1, 0, 1 từ trái sang phải.
+const formations = [
+  { speed: 9, lanes: [1,-1,0,1,0,-1,1,0,-1], gaps: [40,48,42,38,46,44,40,46,48] },
+  { speed: 8, lanes: [-1,0,-1,1,0,1,0,-1,1], gaps: [23,42,26,43,24,48,25,39,36] },
+  { speed: 10, lanes: [1,0,1,-1,0,-1,1,0,1], gaps: [25,38,21,23,32,42,24,32,28] },
+  { speed: 11, lanes: [-1,1,0,1,0,-1,1,-1,0], gaps: [18,38,18,52,18,38,18,35,34] },
+  // Cửa hầm: ba xe một cụm, mỗi cụm luôn chừa một làn trống.
+  { speed: 9, lanes: [1,-1,1,0,-1,0,1,-1,1], gaps: [17,17,42,17,17,42,17,17,42] },
+];
+let convoyIndex = 0, direction = 1;
+function placeVehicle(vehicle, ahead) {
+  const profile = formations[level-1];
+  const i = convoyIndex++ % profile.lanes.length;
+  if (!i && convoyIndex > 1) {
+    direction = level === 5 ? -direction : rand() < 0.5 ? -1 : 1;
+  }
+  const lane=profile.lanes[i]*direction;
+  const cruise=profile.speed+3+(vehicle.userData.length>6 ? -2 : (i*7+convoyIndex)%6);
+  const plan=level>1 && vehicle.userData.length<6 && (convoyIndex+level)%3===0 ?
+    (lane ? -lane : direction) : 0;
+  Object.assign(vehicle.userData, {
+    cruise, plan, changing:false, dest:lane*4.2, roll:0, yaw:0,
+    speed: cruise, lane: 4.2 * lane,
+    ahead, hit: false, done: false, warned: false,
   });
+  vehicle.visible = ahead < 135 && vehicle.userData.ready;
+  return ahead + profile.gaps[i];
+}
+function prepareFleet() {
+  convoyIndex = 0;
+  direction = 1;
+  let ahead = 24;
+  for (const vehicle of traffic) ahead = placeVehicle(vehicle, ahead);
 }
 function recycle(o) {
-  const t = o.userData;
-  t.ahead += traffic.length * spacing();
-  t.lane = (Math.floor(rand() * 3) - 1) * 4.2;
-  t.hit = t.done = false;
-  o.visible = t.ahead < 135 && t.ready;
+  let last = 0;
+  for (const other of traffic)
+    if (other.userData.ready) last = Math.max(last, other.userData.ahead);
+  const gaps = formations[level-1].gaps;
+  placeVehicle(o, last + gaps[(convoyIndex - 1) % gaps.length]);
 }
